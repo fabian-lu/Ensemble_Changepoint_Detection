@@ -1,0 +1,6 @@
+dataset,method,model,tp,fp,fn,precision,recall,f1,temporal_error_pts,explanation_acc_judge,explanation_acc_heuristic,avg_runtime_s,run_id
+apple,ensemble,GPT,1,0,0,1.0,1.0,1.0,0.0,,1.0,98.912193775177,eval_20250930_033806
+bitcoin,ensemble,GPT,0,1,1,0.0,0.0,0.0,,,,50.406670570373535,eval_20250930_033806
+debt_ireland,ensemble,GPT,1,0,0,1.0,1.0,1.0,1.0,,1.0,0.1287553310394287,eval_20250930_033806
+lga_passengers,ensemble,GPT,0,1,1,0.0,0.0,0.0,,,,77.70761728286743,eval_20250930_033806
+uk_coal_employ,ensemble,GPT,0,2,1,0.0,0.0,0.0,,,,0.29283595085144043,eval_20250930_033806

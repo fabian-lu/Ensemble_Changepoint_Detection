@@ -1,0 +1,10 @@
+# Build output folder
+build/
+
+# Backup files
+*.bak
+*~
+
+# OS files
+.DS_Store
+Thumbs.db

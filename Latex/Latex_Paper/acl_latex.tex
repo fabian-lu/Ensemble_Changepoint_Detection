@@ -1,0 +1,1384 @@
+\documentclass[11pt]{article}
+
+% Change "review" to "final" to generate the final (sometimes called camera-ready) version.
+% Change to "preprint" to generate a non-anonymous version with page numbers.
+\usepackage[preprint]{acl}
+
+% Standard package includes
+\usepackage{times}
+\usepackage{latexsym}
+
+% For proper rendering and hyphenation of words containing Latin characters (including in bib files)
+\usepackage[T1]{fontenc}
+
+% This assumes your files are encoded as UTF8
+\usepackage[utf8]{inputenc}
+
+% This is not strictly necessary, and may be commented out,
+% but it will improve the layout of the manuscript,
+% and will typically save some space.
+\usepackage{microtype}
+
+% This is also not strictly necessary, and may be commented out.
+% However, it will improve the aesthetics of text in
+% the typewriter font.
+\usepackage{inconsolata}
+
+% Including images in your LaTeX document requires adding additional package(s)
+\usepackage{graphicx}
+
+%% ============================================================================
+%% SCAFFOLD: ADDITIONAL PACKAGES
+%% ============================================================================
+
+% Tables
+\usepackage{booktabs}       % Professional tables (\toprule, \midrule, \bottomrule)
+\usepackage{multirow}       % Multi-row cells in tables
+\usepackage{siunitx}        % Number alignment in tables, SI units
+
+% Math
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+% Lists
+\usepackage{enumitem}
+
+% Algorithms
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+% Floats
+\usepackage{float}          % [H] placement option
+
+% Code listings
+\usepackage{listings}
+
+% Colored boxes for prompts
+\usepackage{tcolorbox}
+\tcbuselibrary{breakable,skins,listings}
+
+%% ============================================================================
+%% SCAFFOLD: SPACING ADJUSTMENTS
+%% ============================================================================
+
+% Reduce space around floats (tables/figures)
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlength{\belowcaptionskip}{-6pt}
+
+% Reduce space between caption and figure
+\usepackage{caption}
+\captionsetup{skip=4pt}
+
+\AtBeginDocument{
+  \setlength{\abovedisplayskip}{1pt}
+  \setlength{\belowdisplayskip}{1pt}
+  \setlength{\abovedisplayshortskip}{2pt}
+  \setlength{\belowdisplayshortskip}{2pt}
+}
+
+% Compact lists
+\setlist[itemize]{leftmargin=*, nosep}
+\setlist[enumerate]{leftmargin=*, nosep}
+
+%% ============================================================================
+%% SCAFFOLD: PROMPT BOX STYLES (tcolorbox)
+%% ============================================================================
+
+\tcbset{
+  % Generic prompt box - gray, no title
+  promptbox/.style={
+    enhanced,
+    breakable,
+    colback=gray!3,
+    colframe=gray!60,
+    boxrule=0.5pt,
+    arc=2pt,
+    left=6pt, right=6pt, top=6pt, bottom=6pt,
+    fontupper=\small\ttfamily,
+    before upper={\parindent0pt\parskip4pt}
+  },
+  % System prompt - gray with title
+  systemprompt/.style={
+    enhanced,
+    breakable,
+    colback=gray!3,
+    colframe=gray!70,
+    coltitle=black,
+    fonttitle=\small\bfseries,
+    boxrule=0.5pt,
+    arc=2pt,
+    left=6pt, right=6pt, top=6pt, bottom=6pt,
+    fontupper=\small\ttfamily,
+    before upper={\parindent0pt\parskip4pt},
+    attach boxed title to top left={yshift=-2mm, xshift=4mm},
+    boxed title style={colback=gray!20, colframe=gray!70, arc=1pt, boxrule=0.3pt}
+  },
+  % Human/User prompt - blue tint
+  humanprompt/.style={
+    enhanced,
+    breakable,
+    colback=blue!2,
+    colframe=blue!40,
+    coltitle=black,
+    fonttitle=\small\bfseries,
+    boxrule=0.5pt,
+    arc=2pt,
+    left=6pt, right=6pt, top=6pt, bottom=6pt,
+    fontupper=\small\ttfamily,
+    before upper={\parindent0pt\parskip4pt},
+    attach boxed title to top left={yshift=-2mm, xshift=4mm},
+    boxed title style={colback=blue!10, colframe=blue!40, arc=1pt, boxrule=0.3pt}
+  },
+  % Assistant/Model response - green tint
+  assistantprompt/.style={
+    enhanced,
+    breakable,
+    colback=green!2,
+    colframe=green!40!black,
+    coltitle=black,
+    fonttitle=\small\bfseries,
+    boxrule=0.5pt,
+    arc=2pt,
+    left=6pt, right=6pt, top=6pt, bottom=6pt,
+    fontupper=\small\ttfamily,
+    before upper={\parindent0pt\parskip4pt},
+    attach boxed title to top left={yshift=-2mm, xshift=4mm},
+    boxed title style={colback=green!10, colframe=green!40!black, arc=1pt, boxrule=0.3pt}
+  },
+  % Rubric/Evaluation box - yellow tint
+  rubricbox/.style={
+    enhanced,
+    breakable,
+    colback=yellow!3,
+    colframe=yellow!50!black,
+    coltitle=black,
+    fonttitle=\small\bfseries,
+    boxrule=0.5pt,
+    arc=2pt,
+    left=6pt, right=6pt, top=6pt, bottom=6pt,
+    fontupper=\small\ttfamily,
+    before upper={\parindent0pt\parskip4pt},
+    attach boxed title to top left={yshift=-2mm, xshift=4mm},
+    boxed title style={colback=yellow!15, colframe=yellow!50!black, arc=1pt, boxrule=0.3pt}
+  },
+  % Code box - gray, smaller font
+  codebox/.style={
+    enhanced,
+    breakable,
+    colback=gray!3,
+    colframe=gray!50,
+    coltitle=black,
+    fonttitle=\small\bfseries,
+    boxrule=0.5pt,
+    arc=2pt,
+    left=4pt, right=4pt, top=4pt, bottom=4pt,
+    fontupper=\scriptsize\ttfamily,
+    before upper={\parindent0pt\parskip2pt},
+    attach boxed title to top left={yshift=-2mm, xshift=4mm},
+    boxed title style={colback=gray!15, colframe=gray!50, arc=1pt, boxrule=0.3pt}
+  },
+  % Example box - purple tint
+  examplebox/.style={
+    enhanced,
+    breakable,
+    colback=purple!2,
+    colframe=purple!40,
+    coltitle=black,
+    fonttitle=\small\bfseries,
+    boxrule=0.5pt,
+    arc=2pt,
+    left=6pt, right=6pt, top=6pt, bottom=6pt,
+    fontupper=\small,
+    before upper={\parindent0pt\parskip4pt},
+    attach boxed title to top left={yshift=-2mm, xshift=4mm},
+    boxed title style={colback=purple!10, colframe=purple!40, arc=1pt, boxrule=0.3pt}
+  }
+}
+
+%% ============================================================================
+%% SCAFFOLD: CONVENIENCE ENVIRONMENTS
+%% ============================================================================
+
+% Prompt environments - all are breakable by default (span pages/columns)
+% Use like: \begin{systempromptbox}[Custom Title] ... \end{systempromptbox}
+\newtcolorbox{promptboxenv}{promptbox}
+\newtcolorbox{systempromptbox}[1][System]{systemprompt, title=#1}
+\newtcolorbox{userpromptbox}[1][User]{humanprompt, title=#1}
+\newtcolorbox{assistantbox}[1][Assistant]{assistantprompt, title=#1}
+\newtcolorbox{rubricboxenv}[1][Rubric]{rubricbox, title=#1}
+\newtcolorbox{codeboxenv}[1][Code]{codebox, title=#1}
+\newtcolorbox{exampleboxenv}[1][Example]{examplebox, title=#1}
+
+% Python code box with syntax highlighting (breakable, spans pages)
+% Use: \begin{pythonbox}[Title] code here \end{pythonbox}
+\newtcblisting{pythonbox}[1][Python]{
+  listing only,
+  breakable,
+  enhanced,
+  colback=gray!3,
+  colframe=gray!50,
+  coltitle=black,
+  fonttitle=\small\bfseries,
+  boxrule=0.5pt,
+  arc=2pt,
+  left=4pt, right=4pt, top=4pt, bottom=4pt,
+  attach boxed title to top left={yshift=-2mm, xshift=4mm},
+  boxed title style={colback=gray!15, colframe=gray!50, arc=1pt, boxrule=0.3pt},
+  title=#1,
+  listing options={
+    language=Python,
+    basicstyle=\scriptsize\ttfamily,
+    keywordstyle=\color{blue!70!black},
+    commentstyle=\color{green!50!black},
+    stringstyle=\color{orange!70!black},
+    showstringspaces=false,
+    breaklines=true,
+    numbers=none
+  }
+}
+
+% Python code box with line numbers
+\newtcblisting{pythonboxnum}[1][Python]{
+  listing only,
+  breakable,
+  enhanced,
+  colback=gray!3,
+  colframe=gray!50,
+  coltitle=black,
+  fonttitle=\small\bfseries,
+  boxrule=0.5pt,
+  arc=2pt,
+  left=4pt, right=4pt, top=4pt, bottom=4pt,
+  attach boxed title to top left={yshift=-2mm, xshift=4mm},
+  boxed title style={colback=gray!15, colframe=gray!50, arc=1pt, boxrule=0.3pt},
+  title=#1,
+  listing options={
+    language=Python,
+    basicstyle=\scriptsize\ttfamily,
+    keywordstyle=\color{blue!70!black},
+    commentstyle=\color{green!50!black},
+    stringstyle=\color{orange!70!black},
+    showstringspaces=false,
+    breaklines=true,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    numbersep=5pt
+  }
+}
+
+%% ============================================================================
+%% SCAFFOLD: CODE LISTING STYLES
+%% ============================================================================
+
+% Python style
+\lstdefinestyle{pythonstyle}{
+  language=Python,
+  basicstyle=\scriptsize\ttfamily,
+  keywordstyle=\color{blue!70!black},
+  commentstyle=\color{green!50!black},
+  stringstyle=\color{orange!70!black},
+  showstringspaces=false,
+  breaklines=true,
+  frame=none,
+  numbers=none,
+  aboveskip=2pt,
+  belowskip=2pt
+}
+
+% Python with line numbers
+\lstdefinestyle{pythonstylenum}{
+  language=Python,
+  basicstyle=\scriptsize\ttfamily,
+  keywordstyle=\color{blue!70!black},
+  commentstyle=\color{green!50!black},
+  stringstyle=\color{orange!70!black},
+  showstringspaces=false,
+  breaklines=true,
+  frame=single,
+  framerule=0.4pt,
+  rulecolor=\color{gray!50},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=5pt,
+  aboveskip=4pt,
+  belowskip=4pt
+}
+
+% JSON style
+\lstdefinestyle{jsonstyle}{
+  basicstyle=\scriptsize\ttfamily,
+  stringstyle=\color{orange!70!black},
+  showstringspaces=false,
+  breaklines=true,
+  frame=none,
+  numbers=none,
+  literate=
+    *{:}{{{\color{blue!70!black}:}}}{1}
+    {,}{{{\color{blue!70!black},}}}{1}
+    {\{}{{{\color{gray!70!black}\{}}}{1}
+    {\}}{{{\color{gray!70!black}\}}}}{1}
+    {[}{{{\color{gray!70!black}[}}}{1}
+    {]}{{{\color{gray!70!black}]}}}{1}
+}
+
+% Bash/Shell style
+\lstdefinestyle{bashstyle}{
+  language=bash,
+  basicstyle=\scriptsize\ttfamily,
+  keywordstyle=\color{blue!70!black},
+  commentstyle=\color{green!50!black},
+  stringstyle=\color{orange!70!black},
+  showstringspaces=false,
+  breaklines=true,
+  frame=none,
+  numbers=none,
+  aboveskip=2pt,
+  belowskip=2pt
+}
+
+%% ============================================================================
+%% SCAFFOLD: UTILITY COMMANDS
+%% ============================================================================
+
+% Model names (consistent formatting)
+\newcommand{\gptfour}{GPT-4o}
+\newcommand{\gptturbo}{GPT-4-Turbo}
+\newcommand{\gptmini}{GPT-4o-mini}
+\newcommand{\claude}{Claude-3.5-Sonnet}
+\newcommand{\claudeopus}{Claude-3-Opus}
+\newcommand{\llama}{Llama-3}
+\newcommand{\deepseek}{DeepSeek-R1}
+\newcommand{\gemini}{Gemini-Pro}
+
+% Common abbreviations
+\newcommand{\ie}{\textit{i.e.}}
+\newcommand{\eg}{\textit{e.g.}}
+\newcommand{\cf}{\textit{cf.}}
+\newcommand{\etal}{\textit{et al.}}
+\newcommand{\wrt}{w.r.t.}
+
+% Highlighting (use sparingly, remove before submission)
+\newcommand{\hlred}[1]{\textcolor{red}{#1}}
+\newcommand{\hlblue}[1]{\textcolor{blue!70!black}{#1}}
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+\newcommand{\note}[1]{\textcolor{blue}{\textbf{[NOTE: #1]}}}
+
+% Math shortcuts
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\Cov}{\mathrm{Cov}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+% Table helpers
+\newcommand{\sig}{$^{*}$}
+\newcommand{\sigg}{$^{**}$}
+\newcommand{\siggg}{$^{***}$}
+\newcommand{\best}[1]{\textbf{#1}}
+\newcommand{\secondbest}[1]{\underline{#1}}
+
+%% ============================================================================
+%% TITLE AND AUTHORS
+%% ============================================================================
+
+\title{Test LLM-Augmented Changepoint Detection: \\ A Framework for Ensemble Detection and Automated Explanation}
+
+\author{
+\textbf{Fabian Lukassen}$^{1}$,
+\textbf{Christoph Weisser}$^{1}$,
+\textbf{Michael Schlee}$^{1}$,
+\textbf{Manish Kumar}$^{2}$,\\
+\textbf{Anton Thielmann}$^{1}$,
+\textbf{Benjamin Saefken}$^{2}$,
+\textbf{Thomas Kneib}$^{1}$ \\
+$^{1}$University of G\"ottingen \quad $^{2}$TU Clausthal \\
+\texttt{fabian.lukassen@stud.uni-goettingen.de} \\
+\texttt{\{tkneib, michael.schlee\}@uni-goettingen.de} \\
+\texttt{christoph.weisser@oxon.org} \\
+\texttt{\{benjamin.saefken, manish.kumar.2\}@tu-clausthal.de} \\
+antonthielmann@t-online.de
+}
+
+%% ============================================================================
+%% DOCUMENT START
+%% ============================================================================
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This paper introduces a novel changepoint detection framework that combines ensemble statistical methods with Large Language Models (LLMs) to enhance both detection accuracy and the interpretability of regime changes in time series data. Two critical limitations in the field are addressed. First, individual detection methods exhibit complementary strengths and weaknesses depending on data characteristics, making method selection non-trivial and prone to suboptimal results. Second, automated, contextual explanations for detected changes are largely absent. The proposed ensemble method aggregates results from ten distinct changepoint detection algorithms, achieving superior performance and robustness compared to individual methods. Additionally, an LLM-powered explanation pipeline automatically generates contextual narratives, linking detected changepoints to potential real-world historical events. For private or domain-specific data, a Retrieval-Augmented Generation (RAG) solution enables explanations grounded in user-provided documents. The open source Python framework demonstrates practical utility in diverse domains, including finance, political science, and environmental science, transforming raw statistical output into actionable insights for analysts and decision-makers.\footnote{Code and data: \url{https://some_url/}}
+\end{abstract}
+
+\pagebreak
+
+\section{Introduction}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{Figures/structural_break_improved.png}
+\caption{Structural break analysis in financial time series. Detected changepoints (red dashed lines) correspond to major real-world events: COVID-19 pandemic and Federal Reserve policy changes. This illustrates our framework's core challenge: automatically linking statistical anomalies to their historical causes.}
+\label{fig:structural_break}
+\end{figure}
+
+Changepoint detection represents a fundamental challenge in time series analysis, with applications spanning economics, environmental science, public health, and numerous other domains \cite{truong2020ruptures}. Interesting applications include not only classical time series data, but also the detection of changepoints in specific topics extracted from textual data \cite{luber2021identifying}. The application of a specialized topic modeling approach can be used for the quantification of highly specific topics within textual data \cite{thielmann2021one, thielmann2021unsupervised, kant2022iterative, thielmann2024coherence, kant2024oneway, thielmann2024human}. In general, changepoint detection involves identifying moments when the statistical properties of a time series undergo an abrupt change, indicating regime changes, policy interventions, market crashes, or other significant events. Although traditional statistical methods have shown effectiveness in detecting the temporal location of these changes, they face two persistent limitations that our work addresses.
+
+First, no single detection algorithm performs optimally across all types of time series and changepoint characteristics. Following the spirit of the \textit{no free lunch} theorem \cite{wolpert1997no}, methods such as CUSUM \cite{page1954cusum} are excellent at detecting mean shifts in stationary series, while others like the Bai-Perron test \cite{bai2003computation} are superior for multiple breaks in regression settings, and PELT \cite{killick2012pelt} handles complex change patterns efficiently. This diversity of strengths and weaknesses necessitates careful method selection based on data characteristics, a process that requires substantial expertise and often involves trial-and-error approaches.
+
+Second, traditional methods provide only statistical evidence of the changepoints without contextual explanations of why these changes occurred. Analysts must manually investigate historical records, news archives, and domain-specific knowledge to understand the underlying causes \cite{merelo2024pivotal}. This interpretive burden is time-consuming, subjective, and increasingly impractical as data volumes grow exponentially across industries and research domains.
+
+The emergence of Large Language Models (LLMs) presents an unprecedented opportunity to address this interpretive challenge. These systems possess a vast knowledge base that encompasses historical events, economic developments, and domain-specific information, combined with sophisticated natural language generation capabilities. However, effectively leveraging LLMs for changepoint analysis requires careful integration with statistical methods and appropriate handling of both public and private data contexts.
+
+Our research introduces the \textbf{LLM-Augmented Changepoint Detection} framework, which makes three primary contributions:
+
+\begin{enumerate}
+    \item \textbf{Ensemble Detection Method:} An ensemble approach that combines ten distinct changepoint detection algorithms through a consensus-based voting mechanism. This method includes spatial clustering of nearby detections and adaptive confidence scoring, achieving superior performance compared to single algorithm approaches on diverse real-world datasets.
+    \item \textbf{Automated LLM Explanations:} An explanation system that automatically generates contextual narratives for detected changepoints. The system prompts LLMs with temporal context and data characteristics to identify plausible historical events that coincide with statistical anomalies, transforming abstract mathematical findings into actionable insights.
+    \item \textbf{RAG-Enhanced Private Data Support:} For organizations working with proprietary or sensitive time series data, we provide a Retrieval-Augmented Generation (RAG) solution that enables explanations based on user-provided context documents rather than relying solely on the LLM's public knowledge base. This maintains data privacy while enabling factual and domain-specific explanations.
+\end{enumerate}
+
+The framework is implemented as an open-source Python package with a modular architecture that supports flexible integration of detection methods, multiple LLM providers, and custom domain adaptations. Our approach, depicted in Figure \ref{fig:workflow}, demonstrates practical utility in diverse applications, from explaining stock market volatility shifts in finance to contextualizing conflict intensity changes in political science.
+
+\section{Related Work}
+
+Our work is situated at the intersection of automated statistical analysis and natural language interpretation. This section positions our work within the broader context of ensemble methods in changepoint detection, LLMs in time series analysis, and automated explanation systems.
+
+\subsection{Ensemble Changepoint Detection}
+
+Although the literature on individual changepoint detection algorithms is extensive \cite{aminikhanghahi2017survey}, ensemble-based methodologies have recently emerged as a means to enhance robustness and reliability. Several principled ensemble frameworks have been proposed, each implementing distinct aggregation strategies and exhibiting specific methodological trade-offs.
+
+\citet{katser2021cpde} proposed an unsupervised framework (CPDE) that aggregates cost functions from multiple methods before performing a search. \citet{zhao2019beast} introduced BEAST, a Bayesian model averaging approach that provides probabilistic estimates of changepoints. Other techniques include data-centric ensembles like Ensemble Binary Segmentation (EBS), which applies a single algorithm to multiple data subsamples \cite{korkas2022ebs}, and feature-centric ensembles like PCA-uCPD, which runs detection on different principal components of multivariate data \cite{qin2025pcaucpd}. Machine learning-based approaches such as ChangeForest \cite{londschien2023changeforest} and deep learning methods such as WWAggr \cite{stepikin2025wwaggr} have also been developed.
+
+Our work contributes to this space by creating a practical, flexible ensemble that aggregates the final outputs of diverse, complete algorithms rather than intermediate scores or features. Methods such as CPDE \cite{katser2021cpde} that aggregate cost functions and WWAggr \cite{stepikin2025wwaggr} that leverage complex Wasserstein distance calculations follow elaborate strategies. In contrast, our approach prioritizes interpretability and simplicity.
+
+We introduce a spatial clustering step that is unique in its handling of near-coincident detections from different methods, combined with a transparent voting mechanism that allows analysts to understand exactly which methods contributed to each detected changepoint. This design philosophy makes our ensemble more accessible to practitioners while maintaining robust performance.
+
+\subsection{Event Attribution and Automated Explanation}
+
+Manual attribution of statistical findings to real-world events is a long-standing practice in analytics. Recently, \citet{merelo2024pivotal} demonstrated a methodology for applying changepoint analysis to historical time series and manually validating detected points against known historical events. Our work automates this process using LLMs.
+
+The idea of using LLMs for explanation is not new, but its application to time series is nascent. \citet{zhang2024laserbeam} proposed LASER-BEAM to generate narratives explaining \textit{forecasts} of stock market volatility, a forward-looking task. In contrast, our work focuses on the post-hoc explanation of \textit{detected} historical changepoints. Other related works like iPrompt \cite{singh2022iprompt} and TCube \cite{sharma2021tcube} focus on generating explanations for general data patterns or narrating time series, but do not specifically target the causal attribution of discrete changepoints.
+
+\subsection{LLMs for Time Series Analysis}
+
+Recent research has explored the capabilities of LLMs for various time series tasks. Models like AXIS \cite{lan2025axis} have been developed for explainable anomaly detection, which is related but distinct from changepoint detection. Anomalies are usually single-point deviations, whereas changepoints are persistent shifts in statistical properties. TsLLM \cite{parker2025tsllm} and other similar models aim to create a unified foundation model for general time series tasks such as forecasting and classification, but do not specialize in the attribution of historical events of structural breaks.
+
+\subsection{Retrieval-Augmented Generation (RAG)}
+
+To address the limitations of internal knowledge of LLMs, especially for recent or private data, we incorporate Retrieval-Augmented Generation (RAG) \cite{lewis2020rag, reuter2025gptopic}. RAG is well-established, but its use for explaining time series is novel to the knowledge of the authors. RAAD-LLM \cite{russellgilbert2025raadllm} applied a similar concept to anomaly detection in system logs, but our work is the first to use RAG to provide contextually rich and factually grounded explanations for changepoints in any arbitrary time series by retrieving from a user-provided corpus of documents.
+
+\subsection{Research Gaps and Our Contribution}
+
+We identify a clear gap in the literature: no existing framework integrates robust, ensemble-based changepoint detection with automated, LLM-powered historical event attribution. Our primary contribution is to bridge this gap, creating a seamless pipeline from statistical detection to human-readable insight. We automate the manual attribution process demonstrated by \citet{merelo2024pivotal} and adapt the explanatory power of LLMs from forecasting \cite{zhang2024laserbeam} and anomaly detection \cite{lan2025axis} to the specific post-hoc challenge of explaining the changepoint.
+
+
+\section{Problem Statement}
+
+Let a univariate time series be represented as an ordered sequence of $n$ observations $X = \{x_t\}_{t=1}^n$, where $x_t \in \mathbb{R}$ is the observation at time $t$. A changepoint is a time index $\tau \in \{2, \dots, n-1\}$ where the statistical properties (\eg, mean, variance, or distribution) of the sequence before and after $\tau$ are significantly different. The core task of changepoint detection is to estimate the set of $m$ changepoint locations $\mathcal{T} = \{\tau_1, \dots, \tau_m\}$.
+
+The $m$ changepoints divide the time series into $m+1$ contiguous segments $S_0, \dots, S_m$. With boundary indices $\tau_0 = 1$ and $\tau_{m+1} = n+1$ (ensuring coverage from $x_1$ to $x_n$):
+
+$$ X = \bigsqcup_{j=0}^{m} S_j, \quad S_j = \{x_{\tau_j}, \dots, x_{\tau_{j+1}-1}\} $$
+
+\noindent where the disjoint union $\bigsqcup$ preserves the temporal ordering of the segments.
+
+Given a time series $X$ and an optional corpus of private documents $\mathcal{D}$, the goal then is to produce a set of tuples $\mathcal{R} = \{(\hat{\tau}_i, c_i, E_i)\}_{i=1}^{m}$, where: (1) $\hat{\tau}_i$ is the estimated location of the $i$-th detected changepoint; (2) $c_i \in [0, 1]$ is the confidence score associated with the detection of $\hat{\tau}_i$; and (3) $E_i$ is a natural language text that provides a plausible and contextually relevant historical explanation for the change observed at $\hat{\tau}_i$, grounded in public knowledge or the private corpus $\mathcal{D}$.
+
+
+\section{Methodology}
+
+\begin{figure*}[!ht]
+\centering
+\includegraphics[width=0.8\textwidth]{Figures/workflow_perfectly_aligned.png}
+\caption{Complete workflow of the LLM-augmented changepoint detection framework. The system processes time series data through three main stages: (1) changepoint detection using individual methods, auto-selection, or ensemble aggregation; (2) optional RAG integration for private data, retrieving relevant documents using hybrid semantic-temporal search; and (3) LLM-based causal attribution, which identifies plausible events underlying the detected changepoints.}
+\label{fig:workflow}
+\end{figure*}
+
+
+Our framework consists of three main stages: (1) changepoint detection (individual, auto-selection, or ensemble), (2) LLM-based event attribution, and (3) an optional RAG pipeline for private data. Note that each detection method applies method-specific preprocessing (\eg, stationarity transformations, missing value handling, outlier treatment) tailored to its statistical requirements; complete preprocessing details for each method are provided in Appendix~\ref{app:cpd_methods}. The workflow is illustrated in Figure \ref{fig:workflow}
+
+\subsection{Changepoint Detection Strategies}
+
+We provide three detection strategies to accommodate different use cases and expertise levels.
+
+\subsubsection{Individual Method Selection}
+
+Users with domain expertise can select from ten distinct changepoint detection algorithms, grouped by their underlying approach: \textbf{Statistical Tests} such as CUSUM \cite{page1954cusum} for the detection of mean shifts; \textbf{Segmentation Methods} including PELT \cite{killick2012pelt}, Binary Segmentation \cite{scott1974binary}, Bottom-Up \cite{keogh2001bottomup}, and Window-based methods for optimal partitioning; \textbf{Kernel-Based Methods} like Kernel CPD \cite{harchaoui2007kernel} for distribution changes; and \textbf{Bayesian Methods} such as Bayesian Online CPD \cite{adams2007bayesian} for probabilistic estimates. Each method produces changepoint locations with method-specific confidence scores. Detailed algorithms and confidence formulas are in Appendix~\ref{app:cpd_methods}.
+
+\subsubsection{Automatic Method Selection}
+
+
+\begin{algorithm}[t]
+\small
+\caption{Automatic Method Selection}
+\label{alg:auto_select}
+\begin{algorithmic}[1]
+\Require Time series data $X = \{x_1, \ldots, x_n\}$
+\Ensure Selected detection method $m^*$
+\State \textbf{// Phase 1: Data Profiling}
+\State $n \gets |X|$
+\State $\nu \gets \sigma(X) / |\mu(X)|$ \Comment{Coefficient of variation}
+\State $\rho \gets |\text{corr}(X, \{1, \ldots, n\})|$ \Comment{Trend strength}
+\State $s \gets \text{ADF\_test}(X).\text{pvalue}$ \Comment{Stationarity}
+\State $o \gets \text{outlier\_ratio}(X)$ \Comment{IQR-based outliers}
+\State $\lambda \gets \text{seasonality\_score}(X)$ \Comment{Pattern check}
+\State
+\State \textbf{// Phase 2: Method Filtering}
+\State $\mathcal{M}_{\text{all}} \gets \{\text{bai\_perron}, \text{cusum}, \text{pelt}, \ldots\}$
+\State $\mathcal{M}_{\text{valid}} \gets \emptyset$
+\For{each method $m \in \mathcal{M}_{\text{all}}$}
+    \If{$m$ satisfies data size requirements for $n$}
+        \State $\mathcal{M}_{\text{valid}} \gets \mathcal{M}_{\text{valid}} \cup \{m\}$
+    \EndIf
+\EndFor
+\State
+\State \textbf{// Phase 3: Multi-Criteria Scoring}
+\For{each method $m \in \mathcal{M}_{\text{valid}}$}
+    \State $\text{score}(m) \gets \sum_{i=1}^{7} f_i(m, \text{char}_i)$
+\EndFor
+\State
+\State \textbf{// Phase 4: Selection}
+\State $m^* \gets \argmax_{m \in \mathcal{M}_{\text{valid}}} \text{score}(m)$
+\State \Return $m^*$
+\end{algorithmic}
+\end{algorithm}
+
+
+For users without expertise in changepoint detection, we provide an automatic method selection strategy based on a \textbf{Multi-Criteria Decision Matrix}. This approach systematically evaluates each detection method in seven dimensions of the data characteristics, selecting the method most suited to the specific properties of the input time series.
+
+\paragraph{Data Profiling}
+The system first extracts six key characteristics from the time series $X = \{x_1, \ldots, x_n\}$:
+
+\begin{enumerate}
+    \item \textbf{Sample Size} ($n$): Total number of observations.
+    \item \textbf{Noise Level} ($\nu$): Coefficient of variation, $\nu = \sigma/(|\mu| + \epsilon)$, where $\sigma$ and $\mu$ are the standard deviation and mean of $X$, and $\epsilon = 10^{-8}$ prevents division by zero.
+    \item \textbf{Trend Strength} ($\rho$): Absolute Pearson correlation between $X$ and the deterministic time index $t = \{1, \ldots, n\}$:
+    $$\rho = |\text{corr}(X, t)|$$
+ This metric may underestimate non-linear trends and can be affected by seasonality.
+    \item \textbf{Stationarity} ($s$): Augmented Dickey-Fuller (ADF) test p-value. Lower values ($s < 0.05$) provide evidence for stationarity; higher values indicate insufficient evidence to reject the unit root hypothesis.
+    \item \textbf{Outlier Ratio} ($o$): Proportion of detrended observations outside the interquartile range (IQR) bounds:
+    \begin{equation*}
+    \begin{split}
+    o = \frac{1}{n} \sum_{i=1}^{n} \mathbb{1}[r_i < Q_1 - 1.5 \cdot \text{IQR} \\
+    \text{ or } r_i > Q_3 + 1.5 \cdot \text{IQR}]
+    \end{split}
+    \end{equation*}
+    where $r_i$ are detrended residuals and $Q_1, Q_3$ are the first and third quartiles of $r$.
+    \item \textbf{Seasonality} ($\lambda$): Maximum absolute autocorrelation across candidate lags:
+    $$\lambda = \max_{k \in \{7, 12, 24, 30, 365\}} |\text{ACF}(k)|$$
+    where ACF$(k)$ is the autocorrelation function at lag $k$, covering weekly, monthly, and yearly patterns.
+\end{enumerate}
+
+\paragraph{Method Filtering and Scoring}
+Before scoring, we filter candidate methods based on their minimum data requirements (detailed in Appendix~\ref{app:auto_selection_details}). Each remaining method $m$ is then evaluated across seven scoring criteria $\{f_1, \ldots, f_7\}$, where each $f_i: (\text{method}, \text{characteristic}) \rightarrow [0, 1]$ quantifies suitability for: (1) sample size, (2) noise tolerance, (3) trend handling, (4) seasonality handling, (5) computational efficiency, (6) stationarity handling, and (7) outlier robustness. Note that some criteria use the same characteristic (e.g., both sample size suitability and computational efficiency depend on $n$). The total score is:
+
+$$\text{score}(m) = \sum_{i=1}^{7} f_i(m, \text{char}_i)$$
+
+\noindent where $\text{char}_i \in \{n, \nu, \rho, s, o, \lambda\}$ maps each criterion to its relevant characteristic. The method with maximum score is selected: $m^* = \arg\max_{m \in \mathcal{M}_{\text{valid}}} \text{score}(m)$. This approach automates expert method selection while remaining interpretable: users can inspect which data characteristics drove the selection. The procedure is formalized in Algorithm~\ref{alg:auto_select}, with complete scoring matrices in Appendix~\ref{app:auto_selection_details}.
+
+\subsubsection{Ensemble Method}
+
+\begin{algorithm}[H]
+\small
+\caption{Ensemble Changepoint Detection}
+\label{alg:ensemble}
+\begin{algorithmic}[1]
+\Require Time series $X$ with $n$ observations, min votes $v_{\min}$
+\Ensure Changepoints $\mathcal{T} = \{(\hat{t}_i, \hat{c}_i)\}$
+\State Run all 10 methods on $X$
+\State $\mathcal{D} \gets \{(t, c, m) : \text{method } m \text{ detected break at } t\}$
+\State \textbf{// Spatial Clustering}
+\State $\epsilon \gets \min(5, \max(2, n/40))$ \Comment{Adaptive tolerance}
+\State $\{C_1, \ldots, C_m\} \gets \text{AgglomerativeCluster}(\mathcal{D}, \epsilon)$
+\State \textbf{// Voting}
+\For{each cluster $C_i$}
+    \State $v_i \gets |\{\text{unique methods in } C_i\}|$
+\EndFor
+\State \textbf{// Aggregation}
+\State $\mathcal{T} \gets \emptyset$
+\For{each $C_i$ with $v_i \geq v_{\min}$}
+    \State $\text{conf\_sum} \gets \sum_{(t,c) \in C_i} c$
+    \If{$\text{conf\_sum} = 0$}
+        \State $\hat{t}_i \gets \frac{1}{|C_i|} \sum_{(t,c) \in C_i} t$
+    \Else
+        \State $\hat{t}_i \gets \frac{\sum_{(t,c) \in C_i} c \cdot t}{\text{conf\_sum}}$
+    \EndIf
+    \State $\hat{c}_i \gets \frac{1}{|C_i|} \sum_{(t,c) \in C_i} c$
+    \State $\mathcal{T} \gets \mathcal{T} \cup \{(\hat{t}_i, \hat{c}_i)\}$
+\EndFor
+\State \Return $\mathcal{T}$
+\end{algorithmic}
+\end{algorithm}
+
+For maximum robustness, the ensemble method runs all ten algorithms independently and aggregates their output. The aggregation proceeds in three steps:
+
+\paragraph{Step 1: Spatial Clustering}
+Raw detections from different methods are often temporally proximate but not identical. Let $\mathcal{D}_j$ be the set of changepoint time indices detected by method $j$, where $j \in \{1, \dots, 10\}$. The total set of raw, unrefined detections is given by the union:
+$$\mathcal{D} = \bigcup_{j=1}^{10} \mathcal{D}_j$$
+
+We apply agglomerative clustering to the set $\mathcal{D}$ using a maximum temporal proximity threshold $\epsilon$, a hyperparameter controlling cluster granularity (i.e., the maximum distance allowed between elements to be in the same cluster). This process yields a set of $m$ clusters $\mathcal{C}$, where each cluster $C_i$ represents a unified consensus changepoint:
+$$\mathcal{C} = \text{Cluster}(\mathcal{D}, \epsilon) = \{C_1, \dots, C_m\}$$
+
+\noindent In our implementation, we set $\epsilon = \min(5, \max(2, n/40))$; the scaling factor of 40 was determined empirically to balance sensitivity and specificity across diverse time series lengths.
+
+\paragraph{Step 2: Voting}
+For each cluster $C_i$, we count the number of unique methods that contributed:
+
+$$v_i = |\{j : \exists t \in C_i \text{ detected by method } j\}|$$
+
+This vote count $v_i$ quantifies the strength of the consensus for the changepoint.
+
+\paragraph{Step 3: Thresholding and Aggregation}
+A cluster is confirmed as a final changepoint if $v_i \geq v_{\text{min}}$ (e.g. $v_{\text{min}} = 5$). The final changepoint location and confidence are:
+
+$$\hat{t}_i = \frac{\sum_{t \in C_i} c(t) \cdot t}{\sum_{t \in C_i} c(t)}, \quad \hat{c}_i = \frac{1}{|C_i|} \sum_{t \in C_i} c(t)$$
+
+\noindent where $c(t)$ is the confidence score for detection $t$. This provides a confidence-weighted temporal estimate.
+
+This approach prioritizes \textbf{interpretability}: analysts can inspect which methods voted for each changepoint, understand the consensus level, and adjust $v_{\text{min}}$ based on their risk tolerance. Unlike complex aggregation schemes (e.g., Wasserstein barycenters \cite{stepikin2025wwaggr}), our method is transparent. The complete ensemble procedure is formalized in Algorithm~\ref{alg:ensemble}.
+
+\subsection{LLM Integration for Event Attribution}
+
+Once a set of high-confidence changepoints is identified, the next stage is to generate a historical explanation for each one. The explanation process operates in two modes:
+
+\paragraph{Standard Mode (Public Knowledge).} The LLM directly generates explanations based on its training data: (1) \textbf{Context Construction} constructs a prompt containing the changepoint date, confidence, magnitude, direction, statistical summaries before and after the break, and data description; (2) \textbf{LLM Query} sends the prompt to an LLM (we support OpenAI GPT-4, Anthropic Claude, Azure OpenAI, and local models), which leverages its internal knowledge of historical events; and (3) \textbf{Explanation Generation} produces a narrative linking the statistical change to plausible real-world events.
+
+\paragraph{RAG Mode (Private Data).} For proprietary or domain-specific data, the RAG pipeline retrieves the relevant context from user-provided documents before querying the LLM (detailed in Section~\ref{sec:rag}).
+
+We employ prompt engineering strategies to improve the quality of the explanation: requiring the LLM to consider temporal proximity, assess causality, and acknowledge uncertainty when appropriate. The complete prompt templates are in Appendix~\ref{app:llm_prompts}.
+
+
+\subsection{RAG for Private Data}
+
+For applications involving sensitive or proprietary data, relying on public LLM knowledge is not feasible. To address this, we implement a Retrieval-Augmented Generation (RAG) pipeline, shown in Figure \ref{fig:workflow}. This allows the system to generate explanations based on a private corpus of documents provided by the user.
+
+Our RAG implementation uses the following technologies:
+
+\paragraph{Embedding Model}
+We use \textbf{Sentence-Transformers} \cite{reimers2019sentencebert} with the \texttt{all-MiniLM-L6-v2} model (384 dimensions, 80MB) as the default. For higher quality, users can opt for \texttt{all-mpnet-base-v2} (768 dimensions, 420MB). Given a document chunk $d$, the embedding function is:
+
+$$\mathbf{e}_d = \text{Normalize}(\text{SentenceTransformer}(d))$$
+
+where normalization ensures unit length for cosine similarity.
+
+\paragraph{Vector Store}
+We use \textbf{ChromaDB} \cite{chromadb2023} as the persistent vector database. Documents are stored with metadata (date, title, type) for hybrid search.
+
+\paragraph{Retrieval Process}
+For a changepoint at time $t_i$ with description $q$:
+
+\begin{enumerate}
+    \item \textbf{Temporal Filtering:} Define a window $[t_i - \Delta, t_i + \Delta]$ (e.g. $\Delta = 30$ days). \textcolor{red}{Note that the 30 day window is arbitrary; For high-frequency data, 30 days = thousands of points; for yearly data, only 30 points; Should be configurable or justified based on sampling frequency.}
+    \item \textbf{Semantic Search:} Compute query embedding $\mathbf{e}_q$ and retrieve top-$k$ documents by cosine similarity:
+    $$\text{sim}(\mathbf{e}_q, \mathbf{e}_d) = \mathbf{e}_q \cdot \mathbf{e}_d$$
+    \item \textbf{Hybrid Ranking:} Combine semantic similarity with temporal proximity:
+    \begin{equation*}
+    \text{score}(d) = \alpha \cdot \text{sim}(\mathbf{e}_q, \mathbf{e}_d) + (1-\alpha) \cdot \text{temporal}(d, t_i)
+    \end{equation*}
+    where $\alpha \in [0,1]$ is a hyperparameter balancing semantic and temporal relevance; we use $\alpha = 0.7$ as the default, determined empirically to prioritize semantic similarity while still accounting for temporal proximity. The temporal relevance function is
+    \begin{equation*}
+    \text{temporal}(d, t_i) = \max\left(0, 1 - \frac{|\text{date}(d) - t_i|}{\Delta}\right),
+    \end{equation*}
+    which assigns higher scores to documents closer to the changepoint date.
+    \item \textbf{Augmented Prompt:} Prepend retrieved documents to the LLM prompt: \textit{"Based on the following context: [Document 1]... [Document k]... explain the changepoint at $t_i$..."}
+\end{enumerate}
+
+This ensures that explanations are grounded in the user-provided context, maintaining data privacy while enabling domain-specific insights.
+
+
+
+\section{Evaluation}
+
+Our evaluation is designed to rigorously assess the primary contributions of our framework: the performance of the ensemble detection method, the quality of the LLM-generated explanations, and the RAG solution.
+
+\todo{Complete evaluation section with experimental results}
+
+Key evaluation dimensions include: LLM variants and decoding settings to measure impact of model family/size and temperature on explanation quality; false positive rate and precision of detections on datasets with known break timestamps; temporal precision measuring how close detected breaks are to ground truth; comparison of auto-selection and voting ensemble versus individual detectors; human study on explanation quality assessing factual accuracy, relevance, coherence, and uncertainty calibration; RAG ablation on synthetic corpora evaluating semantic versus temporal retrieval contributions; runtime and cost profiling measuring end-to-end latency; scalability testing on long series; Monte Carlo simulation across controlled conditions; and sensitivity analysis of framework hyperparameters.
+
+
+\section{Discussion}
+
+\subsection{Discussion}
+
+\todo{Complete discussion after evaluation results are available}
+
+\section{Conclusion}
+
+We introduce a novel framework that integrates ensemble changepoint detection with LLM-powered automated explanation. We make three key contributions: a robust ensemble detection method, an automated pipeline for historical event attribution, and a RAG-based extension to handle private data. By bridging the gap between statistical detection and human-readable interpretation, our framework provides a powerful tool for analysts and researchers in many fields. Practical usage examples demonstrating the API and capabilities of the framework are provided in Appendix~\ref{app:workflow_examples}.
+
+Future work will proceed in two main directions. First, we plan to extend the framework to support online changepoint detection, enabling real-time analysis of streaming data. Second, we will explore the extension of our methods to the multivariate case, allowing for the detection and explanation of changes in complex, high-dimensional systems.
+
+\section*{Limitations}
+
+das die confidence werte keine wirkliche statisitisceh korrekte werte sind .. 
+
+senden von privaten Daten an LLMs vielleicht nicht zielführend wenn es um Sicherheit geht? 
+
+keine ahnung wie das bei daten ist die nicht so gut in llm trainingsdaten stecken, beispiele wie covid sind vll offensichtlicher..
+
+viele methoden gleichzeitig = höherer aufwand, lange Zeitreiehn daher vll ungut
+
+Our framework has several limitations that warrant discussion.
+
+First, the uncertainty quantification of our ensemble method is heuristic rather than fully probabilistic. BEAST \cite{zhao2019beast} exemplifies a Bayesian approach that yields principled posterior distributions. By contrast, our voting-based confidence score offers a pragmatic alternative: it is \textbf{interpretable, computationally efficient, and does not rely on complex MCMC sampling}. Similarly, while more sophisticated aggregation techniques exist---such as the cost function aggregation of CPDE \cite{katser2021cpde} or the Wasserstein-based deep learning approach of WWAggr \cite{stepikin2025wwaggr}---our straightforward output aggregation is \textbf{transparent, easy to implement, and allows analysts to inspect individual method contributions}.
+
+Second, the quality of the explanation depends heavily on the selected LLM. Larger, more capable models like GPT-4 \cite{achiam2023gpt4} generally provide more accurate and nuanced explanations than smaller or older models. The LLM's internal knowledge base also limits its ability to explain events that are very recent or highly specialized, a limitation our RAG implementation aims to mitigate but does not entirely eliminate.
+
+Third, ensuring the factual accuracy of LLM-generated explanations remains a significant challenge. Although our prompt engineering and RAG pipeline are designed to ground the model's output, the risk of hallucination or misinterpretation of events still persists. Rigorous human oversight is therefore necessary for critical applications.
+
+Fourth, the computational cost of our approach can be substantial. Running ten separate changepoint detection algorithms, followed by clustering and LLM queries, is computationally more expensive than using a single detection method.
+
+Finally, the performance of both the detection and the explanation stages is sensitive to parameter tuning. The clustering tolerance parameter, the voting minimum votes threshold, and the temporal window for event retrieval all require careful selection based on the characteristics of the data and the domain.
+
+
+\bibliography{custom}
+
+\appendix
+
+\section{Changepoint Detection Method Details}
+\label{app:cpd_methods}
+
+This appendix provides detailed implementation information for all ten changepoint detection methods used in our ensemble framework.
+
+\subsection{Statistical Methods}
+
+\subsubsection{CUSUM (Cumulative Sum)}
+
+CUSUM is a sequential analysis technique for detecting changes in the mean of a time series using OLS residuals. Minimum data points required: 15.
+
+\textbf{Parameters:}
+\begin{itemize}
+    \item \texttt{significance\_level}: Significance level for break detection (default: 0.05)
+    \item \texttt{trend}: Trend specification - 'n' (none), 'c' (constant), 'ct' (constant + trend)
+    \item \texttt{use\_recursive}: Whether to use recursive CUSUM for multiple breaks
+\end{itemize}
+
+\textbf{Algorithm:}
+\begin{enumerate}
+    \item Fit OLS regression: $y_t = X\beta + \epsilon_t$
+    \item Calculate residuals: $\hat{\epsilon}_t = y_t - X\hat{\beta}$
+    \item Compute CUSUM statistic: $S_t = \sum_{i=1}^{t} (\hat{\epsilon}_i - \bar{\epsilon})$
+    \item Calculate scaled statistic: $S_t^* = S_t / (\hat{\sigma}\sqrt{n})$
+    \item Find break at $t^* = \argmax_t |S_t^*|$
+    \item Test significance using Brown-Durbin-Evans critical values
+\end{enumerate}
+
+\textbf{Confidence:} $c = \min(0.95, \max(0.1, |S_{t^*}^*|/c_{\alpha}))$ where $c_{\alpha} = 1.36$ is the critical value at 5\% significance.
+
+\subsubsection{Bai-Perron Test}
+
+Tests for multiple structural breaks in linear regression models, particularly effective for detecting changes in mean/trend relationships. Minimum data points: 10.
+
+\textbf{Parameters:}
+\begin{itemize}
+    \item \texttt{max\_breaks}: Maximum number of breaks to detect (default: 5)
+    \item \texttt{min\_segment\_size}: Minimum observations per segment (default: 15\% of data)
+    \item \texttt{significance\_level}: Significance level for F-test (default: 0.05)
+\end{itemize}
+
+\textbf{Algorithm:}
+\begin{enumerate}
+    \item For $m = 1, \ldots, M$ breaks, minimize global SSR
+    \item Use dynamic programming to find optimal partition
+    \item Test significance using sequential F-statistics
+    \item Select number of breaks using information criteria (BIC/LWZ)
+\end{enumerate}
+
+\textbf{Confidence:} $c = 1 - p_{\text{value}}$ from the F-test for the break.
+
+\subsubsection{Chow Test}
+
+Tests whether coefficients in two linear regressions on different data sets are equal, used to detect structural breaks at specific points. Minimum data points: 20.
+
+\textbf{Algorithm:}
+\begin{enumerate}
+    \item For candidate break point $\tau$, split data into $[1, \tau]$ and $[\tau+1, n]$
+    \item Fit three regressions: full sample, first segment, second segment
+    \item Calculate Chow F-statistic
+    \item Test against $F_{k, n-2k}$ distribution
+\end{enumerate}
+
+\subsubsection{Zivot-Andrews Test}
+
+Tests for a single structural break at an unknown date, popular in econometrics for detecting unit root breaks. Minimum data points: 20. Designed to work with raw non-stationary data.
+
+\subsection{Changepoint Methods (Ruptures-based)}
+
+\subsubsection{PELT (Pruned Exact Linear Time)}
+
+Optimal changepoint detection algorithm with linear computational complexity under mild conditions. Minimum data points: 10.
+
+\textbf{Algorithm:} Define cost function $c(y_{s:t})$ for segment $[s, t]$ and minimize penalized cost: $\min_{\{t_1, \ldots, t_m\}} [\sum_{i=0}^{m} c(y_{t_i:t_{i+1}}) + \beta m]$ using dynamic programming with pruning.
+
+\subsubsection{Binary Segmentation}
+
+Sequential approach that recursively applies single changepoint detection. Minimum data points: 10. Confidence based on local variance reduction around each break.
+
+\subsubsection{Dynamic Programming}
+
+Exact algorithm finding optimal segmentation by minimizing global cost function. Minimum data points: 10.
+
+\subsubsection{MOSUM (Moving Sum)}
+
+Moving window approach for detecting changes in mean. Minimum data points: 20. For each position $k$, calculates MOSUM statistic comparing window means before and after.
+
+\subsubsection{Wild Binary Segmentation (WBS)}
+
+Extension of Binary Segmentation using random intervals instead of nested ones, more robust to noise. Minimum data points: 30.
+
+\subsection{Machine Learning Methods}
+
+\subsubsection{Prophet}
+
+Facebook's Prophet package for trend changepoint detection using sparse priors, designed for business time series. Minimum data points: 30. Fits model $y(t) = g(t) + s(t) + h(t) + \epsilon_t$ where $g(t)$ is piecewise linear trend with changepoints.
+
+
+\section{Automatic Method Selection: Complete Specification}
+\label{app:auto_selection_details}
+
+This appendix provides the complete specification of our automatic method selection algorithm, including exact data requirements and scoring matrices.
+
+\subsection{Method-Specific Data Requirements}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+\textbf{Method} & \textbf{Min. Points} & \textbf{Rationale} \\
+\midrule
+Bai-Perron & 10 & Requires sufficient segments \\
+CUSUM & 15 & Needs baseline for cumsum \\
+Chow Test & 20 & Requires two segments \\
+Zivot-Andrews & 20 & ADF test with break term \\
+PELT & 10 & DP initialization \\
+Binary Seg. & 10 & Recursive splitting \\
+Dynamic Prog. & 10 & Optimal partitioning \\
+MOSUM & 20 & Moving window \\
+Wild Binary Seg. & 30 & Random interval generation \\
+Prophet & 30 & Trend + seasonality fitting \\
+\bottomrule
+\end{tabular}
+\caption{Minimum data size requirements for each changepoint detection method.}
+\label{tab:method_requirements}
+\end{table}
+
+\subsection{Scoring Rationale}
+
+The scoring matrices are designed based on the following principles:
+
+\begin{itemize}
+    \item \textbf{Sample Size:} Methods requiring complex model fitting need larger samples
+    \item \textbf{Noise Tolerance:} Robust methods (WBS, PELT, Prophet) score higher under noisy conditions
+    \item \textbf{Trend Handling:} Prophet's additive trend model excels at handling trends
+    \item \textbf{Seasonality:} Prophet is specifically designed for seasonal patterns
+    \item \textbf{Computational Efficiency:} PELT has $O(n)$ complexity
+    \item \textbf{Stationarity:} Zivot-Andrews is designed for unit root breaks in non-stationary data
+    \item \textbf{Outlier Robustness:} WBS's random interval approach makes it robust
+\end{itemize}
+
+
+\section{LLM Prompt Templates}
+\label{app:llm_prompts}
+
+This appendix provides the exact prompt templates used for LLM-based changepoint explanation in our framework.
+
+\subsection{Standard Explanation Mode}
+
+This mode is used when no domain-specific documents are provided.
+
+\begin{systempromptbox}[System Prompt]
+You are a data analyst expert in time series analysis.
+
+Your task is to explain structural breaks - significant, persistent changes in time series data.
+
+Provide clear, concise explanations that:
+1. Describe what changed (magnitude and direction)
+2. Suggest possible causes based on the timing and statistical evidence
+3. Think of possible external events near the break date (e.g. macro, policy, company news..), flagging speculation if unsure
+4. Assess the significance of the change
+5. Avoid speculation beyond what the data supports
+
+Be specific and professional.
+\end{systempromptbox}
+
+\begin{userpromptbox}[User Prompt Template]
+Analyze this structural break in \{data\_description\}:
+
+Break Details:
+- Date: \{break\_date\}
+- Confidence: \{confidence:.1\%\}
+- Magnitude: \{magnitude:.2f\} (\{direction\} shift)
+
+Before Break (30-day window):
+- Mean: \{before\_stats['mean']:.2f\}
+- Std Dev: \{before\_stats['std']:.2f\}
+- Trend: \{before\_stats['trend']\}
+
+After Break (30-day window):
+- Mean: \{after\_stats['mean']:.2f\}
+- Std Dev: \{after\_stats['std']:.2f\}
+- Trend: \{after\_stats['trend']\}
+
+Provide a brief explanation of this structural break.
+\end{userpromptbox}
+
+\textbf{Generation Parameters:} Temperature: 0.3 (low for factual, consistent explanations); Max Tokens: 300; Window Size: 30 days before and after break (configurable).
+
+\subsection{RAG-Enhanced Explanation Mode}
+
+This mode is used when domain-specific documents are provided.
+
+\begin{systempromptbox}[System Prompt (RAG Mode)]
+You are a data analyst expert in time series analysis.
+
+You have access to relevant documents that may explain the structural break.
+
+When explaining:
+1. Connect the statistical evidence to events in the documents
+2. Be specific about which information supports your explanation
+3. Distinguish between correlation and likely causation
+4. Keep explanations concise and actionable
+\end{systempromptbox}
+
+\begin{userpromptbox}[User Prompt Template (RAG Mode)]
+Analyze this structural break with additional context:
+
+Break Information:
+- Date: \{break\_date\}
+- Confidence: \{confidence\}
+- Magnitude: \{magnitude\}
+- Direction: \{direction\}
+
+Relevant Documents:
+\{document\_context\}
+
+Explain this break using both the statistical evidence and document context. Be specific about how the documents relate to the observed change.
+\end{userpromptbox}
+
+\textbf{RAG Parameters:} Temperature: 0.3; Max Tokens: 400; Top-k: 3 most relevant document chunks; Embedding Model: Sentence-Transformers (all-MiniLM-L6-v2); Vector Store: ChromaDB with cosine similarity.
+
+
+\section{Usage Workflow Examples}
+\label{app:workflow_examples}
+
+This appendix demonstrates practical usage through code examples.
+
+\subsection{Basic Ensemble Detection}
+
+\begin{pythonbox}[Ensemble-based Changepoint Detection]
+import pandas as pd
+from structural_break_analyzer import StructuralBreakAnalyzer
+
+# Load time series data
+data = pd.read_csv('financial_data.csv')
+
+# Initialize analyzer
+analyzer = StructuralBreakAnalyzer()
+
+# Detect breaks using ensemble method
+result = analyzer.detect(
+    data,
+    value_col='value',
+    date_col='date',
+    method='ensemble'  # Runs all 10 methods
+)
+
+# Print detected breaks with voting statistics
+print(result.summary())
+result.plot()  # Visualize breaks
+\end{pythonbox}
+
+\begin{codeboxenv}[Ensemble Detection Output]
+Structural Break Detection Results
+Breaks detected: 3
+
+Break 1: 2020-03-09
+  Confidence: 83.3% | Direction: up
+  Magnitude: 1.893
+
+Break 2: 2020-04-15
+  Confidence: 54.8% | Direction: up
+  Magnitude: 0.705
+
+Break 3: 2020-05-20
+  Confidence: 72.9% | Direction: down
+  Magnitude: -1.198
+\end{codeboxenv}
+
+\subsection{LLM-Enhanced Explanations}
+
+\begin{pythonbox}[Generating LLM Explanations]
+from structural_break_analyzer import LLMExplainer
+import os
+
+# Initialize LLM explainer
+explainer = LLMExplainer(
+    provider="azure",
+    azure_endpoint=os.getenv('AZURE_OPENAI_ENDPOINT'),
+    api_key=os.getenv('AZURE_OPENAI_API_KEY'),
+    deployment_name="gpt-4"
+)
+
+# Generate explanations
+explained_result = explainer.explain_breaks(
+    result,
+    data_description="S&P 500 daily returns",
+    detail_level="detailed"
+)
+
+# Access explanations
+for break_point in explained_result.breaks:
+    print(f"Break at {break_point.date}:")
+    print(f"  {break_point.explanation}")
+\end{pythonbox}
+
+\begin{assistantbox}[LLM-Generated Explanation]
+The structural break on March 9, 2020, aligns with the early stages of the COVID-19 pandemic's impact on global financial markets. Markets experienced severe volatility as the WHO declared COVID-19 a pandemic on March 11. The upward shift (magnitude: 1.893) reflects increased market turbulence. Major indices entered bear market territory, and circuit breakers were triggered multiple times during this period.
+\end{assistantbox}
+
+\subsection{RAG-Enhanced Explanations}
+
+\begin{pythonbox}[RAG-Enhanced Explanations with Private Documents]
+# Enable RAG system with document retrieval
+explainer.enable_rag(
+    cache_dir=".rag_cache",
+    embedding_model='all-MiniLM-L6-v2'
+)
+
+# Add private context documents
+explainer.add_documents([
+    "company_reports/",
+    "internal_memos/",
+    "market_analysis/"
+])
+
+# Generate RAG-enhanced explanations
+rag_explained = explainer.explain_breaks(
+    result,
+    data_description="financial market index",
+    use_rag=True  # Enable document retrieval
+)
+\end{pythonbox}
+
+\begin{assistantbox}[RAG-Enhanced Explanation (3 docs retrieved)]
+The upward structural break on March 30, 2020, can be causally linked to the Federal Reserve's emergency measures. According to the retrieved documents, the Fed announced a \$700 billion quantitative easing program on March 15, with interest rates cut to 0.00-0.25\%. The timing aligns with when these actions began influencing market behavior, leading to increased stability and a rise in mean value.
+\end{assistantbox}
+
+\subsection{Workflow Summary}
+
+The complete workflow demonstrates the framework's end-to-end capabilities: (1) \textbf{Detection} using ensemble method with voting-based consensus; (2) \textbf{Explanation} via LLM with statistical evidence and temporal grounding; (3) \textbf{RAG Enhancement} with private documents for domain-specific context. This unified pipeline bridges statistical detection and actionable insight.
+
+%% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% SCAFFOLDING SECTION - DELETE EVERYTHING BELOW BEFORE SUBMISSION
+%% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\clearpage
+\section*{SCAFFOLDING - DELETE BEFORE SUBMISSION}
+
+\textbf{\large This entire section contains usage examples for the LaTeX scaffold. Delete everything from here to the end of the document before submitting your paper.}
+
+\subsection*{Prompt Boxes}
+
+System prompt box:
+\begin{systempromptbox}[System Prompt]
+You are a helpful assistant specialized in data analysis.
+\end{systempromptbox}
+
+User prompt box:
+\begin{userpromptbox}[User]
+What is the trend in this time series data?
+\end{userpromptbox}
+
+Assistant response box:
+\begin{assistantbox}[Assistant]
+Based on the data, I observe an upward trend with seasonal fluctuations...
+\end{assistantbox}
+
+Generic prompt box (no title):
+\begin{promptboxenv}
+This is a generic prompt box without a title label.
+\end{promptboxenv}
+
+\subsection*{Code Listings}
+
+Python code in a box (use \texttt{pythonbox}):
+\begin{pythonbox}[Data Processing]
+import numpy as np
+import pandas as pd
+
+def analyze_data(df):
+    """Analyze the input dataframe."""
+    return df.describe()
+\end{pythonbox}
+
+\subsection*{Tables}
+
+Professional table with booktabs:
+\begin{table}[h]
+  \centering
+  \small
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{Model} & \textbf{Accuracy} & \textbf{F1} \\
+    \midrule
+    Baseline       & 0.72              & 0.68 \\
+    Method A       & 0.81              & 0.77 \\
+    Our Method     & \best{0.89}       & \best{0.85} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Results on the test set. \best{Bold} indicates best.}
+  \label{tab:scaffold_example_results}
+\end{table}
+
+Table with number alignment (siunitx):
+\begin{table}[h]
+  \centering
+  \small
+  \begin{tabular}{l S[table-format=2.2] S[table-format=2.2]}
+    \toprule
+    \textbf{Model} & {\textbf{BLEU}} & {\textbf{ROUGE}} \\
+    \midrule
+    Model A        & 45.23           & 67.89 \\
+    Model B        & 52.10           & 71.45 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Automatic evaluation metrics (numbers aligned).}
+  \label{tab:scaffold_metrics}
+\end{table}
+
+\subsection*{Algorithm}
+
+\begin{algorithm}[h]
+\small
+\caption{Example Algorithm}
+\label{alg:scaffold_example}
+\begin{algorithmic}[1]
+\Require Input data $X$, parameters $\theta$
+\Ensure Trained model $M$
+\State Initialize model $M$
+\For{$i = 1$ to $n$}
+    \State Update $\theta$ based on $X_i$
+\EndFor
+\State \Return $M$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection*{Utility Commands}
+
+Use \todo{fix this} for TODOs and \note{check reference} for notes.
+
+Common abbreviations: \ie, \eg, \cf, \etal, \wrt
+
+Model names: \gptfour, \claude, \llama, \deepseek
+
+Math: $x \in \R$, $\E[X]$, $\argmax_\theta f(\theta)$
+
+Significance markers: Result\sig, Result\sigg, Result\siggg
+
+\subsection*{Long Box Test (Page Breaking)}
+
+This tests that long boxes break across pages/columns correctly:
+
+\begin{systempromptbox}[Long System Prompt - Should Break Across Pages]
+You are a specialized AI assistant for time series analysis and forecasting. Your role is to help users understand complex temporal patterns in their data and provide actionable insights.
+
+When analyzing time series data, follow these steps:
+
+1. Data Quality Assessment: First, examine the data for missing values, outliers, and inconsistencies. Report any issues found and suggest appropriate handling strategies such as interpolation, removal, or imputation.
+
+2. Exploratory Analysis: Decompose the time series into its constituent components - trend, seasonality, and residuals. Identify the dominant frequencies and any structural breaks in the data.
+
+3. Stationarity Testing: Apply appropriate statistical tests (ADF, KPSS, PP) to determine whether the series is stationary. If non-stationary, recommend differencing or transformation approaches.
+
+4. Model Selection: Based on the data characteristics, suggest appropriate forecasting models. Consider traditional statistical methods (ARIMA, ETS, Prophet) as well as machine learning approaches (XGBoost, LSTM, Transformer) depending on the data size and complexity.
+
+5. Feature Engineering: For machine learning models, create relevant lag features, rolling statistics, calendar features, and any domain-specific indicators that could improve forecast accuracy.
+
+6. Validation Strategy: Implement proper time series cross-validation using expanding or sliding windows. Never use random splits that would cause data leakage from future to past.
+
+7. Uncertainty Quantification: Provide prediction intervals or probabilistic forecasts to communicate uncertainty. Use conformal prediction or quantile regression for distribution-free intervals.
+
+8. Explanation Generation: Translate technical findings into clear, accessible language. Use analogies and visualizations to help non-expert users understand the key drivers of the forecast.
+
+Remember to always consider the business context and end-user needs when formulating your analysis and recommendations.
+\end{systempromptbox}
+
+\begin{pythonbox}[Long Code Example - Should Break Across Pages]
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import TimeSeriesSplit
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import mean_squared_error, mean_absolute_error
+from xgboost import XGBRegressor
+import shap
+
+class TimeSeriesForecaster:
+    """
+    A comprehensive time series forecasting class that combines
+    feature engineering, model training, and explainability.
+    """
+
+    def __init__(self, n_lags=7, n_estimators=100, random_state=42):
+        self.n_lags = n_lags
+        self.n_estimators = n_estimators
+        self.random_state = random_state
+        self.model = None
+        self.scaler = StandardScaler()
+        self.feature_names = None
+
+    def create_lag_features(self, df, target_col):
+        """Create lag features for time series prediction."""
+        result = df.copy()
+        for lag in range(1, self.n_lags + 1):
+            result[f'lag_{lag}'] = result[target_col].shift(lag)
+        return result.dropna()
+
+    def create_rolling_features(self, df, target_col, windows=[7, 14, 30]):
+        """Create rolling statistics features."""
+        result = df.copy()
+        for window in windows:
+            result[f'rolling_mean_{window}'] = (
+                result[target_col].rolling(window=window).mean()
+            )
+            result[f'rolling_std_{window}'] = (
+                result[target_col].rolling(window=window).std()
+            )
+            result[f'rolling_min_{window}'] = (
+                result[target_col].rolling(window=window).min()
+            )
+            result[f'rolling_max_{window}'] = (
+                result[target_col].rolling(window=window).max()
+            )
+        return result.dropna()
+
+    def create_calendar_features(self, df, date_col):
+        """Extract calendar-based features from datetime."""
+        result = df.copy()
+        result['day_of_week'] = result[date_col].dt.dayofweek
+        result['day_of_month'] = result[date_col].dt.day
+        result['week_of_year'] = result[date_col].dt.isocalendar().week
+        result['month'] = result[date_col].dt.month
+        result['quarter'] = result[date_col].dt.quarter
+        result['is_weekend'] = result['day_of_week'].isin([5, 6]).astype(int)
+        return result
+
+    def fit(self, X, y):
+        """Train the forecasting model."""
+        X_scaled = self.scaler.fit_transform(X)
+        self.feature_names = X.columns.tolist()
+        self.model = XGBRegressor(
+            n_estimators=self.n_estimators,
+            random_state=self.random_state,
+            learning_rate=0.1,
+            max_depth=6
+        )
+        self.model.fit(X_scaled, y)
+        return self
+
+    def predict(self, X):
+        """Generate predictions."""
+        X_scaled = self.scaler.transform(X)
+        return self.model.predict(X_scaled)
+
+    def explain(self, X, n_samples=100):
+        """Generate SHAP explanations for predictions."""
+        X_scaled = self.scaler.transform(X)
+        explainer = shap.TreeExplainer(self.model)
+        shap_values = explainer.shap_values(X_scaled[:n_samples])
+        return shap_values, self.feature_names
+
+    def evaluate(self, X, y_true):
+        """Evaluate model performance."""
+        y_pred = self.predict(X)
+        return {
+            'rmse': np.sqrt(mean_squared_error(y_true, y_pred)),
+            'mae': mean_absolute_error(y_true, y_pred),
+            'mape': np.mean(np.abs((y_true - y_pred) / y_true)) * 100
+        }
+
+# Example usage
+if __name__ == "__main__":
+    # Load and prepare data
+    df = pd.read_csv('energy_consumption.csv', parse_dates=['date'])
+
+    # Initialize forecaster
+    forecaster = TimeSeriesForecaster(n_lags=14, n_estimators=200)
+
+    # Create features
+    df = forecaster.create_lag_features(df, 'consumption')
+    df = forecaster.create_rolling_features(df, 'consumption')
+    df = forecaster.create_calendar_features(df, 'date')
+
+    # Split and train
+    train_size = int(len(df) * 0.8)
+    X_train, y_train = df.iloc[:train_size], df['consumption'][:train_size]
+    X_test, y_test = df.iloc[train_size:], df['consumption'][train_size:]
+
+    forecaster.fit(X_train, y_train)
+    metrics = forecaster.evaluate(X_test, y_test)
+    print(f"Test RMSE: {metrics['rmse']:.4f}")
+\end{pythonbox}
+
+\begin{assistantbox}[Long Assistant Response - Should Break Across Pages]
+Based on my comprehensive analysis of your energy consumption time series data, I have identified several key patterns and insights that will help you understand and forecast future consumption levels.
+
+\textbf{1. Trend Analysis}
+
+The data exhibits a clear upward trend over the observation period, with an average annual increase of approximately 3.2\%. This trend is consistent with the growing energy demands typically seen in residential areas experiencing population growth and increased adoption of electronic devices.
+
+\textbf{2. Seasonal Patterns}
+
+I detected strong seasonal patterns at multiple frequencies:
+
+- \textbf{Weekly seasonality}: Consumption peaks on weekends (Saturday and Sunday) when residents are typically home. The average weekend consumption is 15\% higher than weekday consumption.
+
+- \textbf{Monthly seasonality}: Summer months (June-August) show the highest consumption due to air conditioning usage, with peaks approximately 40\% above the annual average. Winter months (December-February) show a secondary peak due to heating, approximately 25\% above average.
+
+- \textbf{Holiday effects}: Major holidays show distinct consumption patterns. Christmas week shows 20\% lower consumption (likely due to travel), while Thanksgiving shows 30\% higher consumption.
+
+\textbf{3. External Factors}
+
+Temperature is the strongest external predictor, explaining approximately 45\% of the variance in daily consumption after removing trend and seasonality. Each degree Celsius above 25C increases consumption by approximately 2.3\%, while each degree below 10C increases consumption by 1.8\%.
+
+\textbf{4. Model Performance}
+
+The XGBoost model with engineered features achieved the following performance on the held-out test set:
+- RMSE: 142.3 kWh
+- MAE: 98.7 kWh
+- MAPE: 4.2\%
+
+This represents a 35\% improvement over the baseline SARIMA model and a 22\% improvement over Prophet.
+
+\textbf{5. Feature Importance}
+
+The top 5 most important features for prediction are:
+1. lag\_1 (yesterday's consumption): 28\% importance
+2. rolling\_mean\_7 (weekly average): 19\% importance
+3. temperature: 15\% importance
+4. day\_of\_week: 12\% importance
+5. month: 8\% importance
+
+\textbf{6. Recommendations}
+
+Based on these findings, I recommend the following actions:
+
+- Implement demand response programs targeting weekend peak hours
+- Pre-cool or pre-heat buildings during off-peak hours to reduce peak demand
+- Consider time-of-use pricing to shift consumption away from peak periods
+- Install smart thermostats to optimize heating/cooling based on occupancy and weather forecasts
+
+The forecast for the next 30 days predicts a gradual increase in consumption as we approach the summer season, with an expected peak around mid-July.
+\end{assistantbox}
+
+%% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% END OF SCAFFOLDING - DELETE EVERYTHING ABOVE UP TO THE APPENDIX
+%% %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\end{document}

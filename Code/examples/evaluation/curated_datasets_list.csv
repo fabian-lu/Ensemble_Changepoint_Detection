@@ -1,0 +1,11 @@
+dataset_name,domain,description,length,break_date,cause_of_break
+lga_passengers,Transportation,"Monthly passengers at LaGuardia Airport, New York",468,2001-09,"September 11 terrorist attacks"
+apple,Financial,"Daily stock price of Apple Inc.",622,2000-09-29,"Dot-com bubble burst"
+bitcoin,Financial,"Daily Bitcoin price in USD",774,2019-04-02,"Bitcoin price surge following institutional adoption"
+brent_spot,Energy,"Daily Brent crude oil spot price",500,2008-07-29,"Global financial crisis oil price collapse"
+nile,Environmental,"Annual flow of the Nile River at Aswan",100,1899,"Construction of the first Aswan Dam"
+homeruns,Sports,"Annual home runs hit in Major League Baseball",118,1961,"Expansion of MLB from 16 to 18 teams"
+robocalls,Regulatory,"Monthly robocall complaints to FTC",52,2016-01,"FCC increased enforcement of robocall regulations"
+debt_ireland,Economic,"Annual Irish government debt-to-GDP ratio",21,2008,"Global financial crisis and Irish banking collapse"
+seatbelts,Public Safety,"Monthly UK road casualties",192,1983-02,"Mandatory front seatbelt law introduced in UK"
+uk_coal_employ,Economic,"Annual UK coal mining employment",105,1981,"Margaret Thatcher's coal industry restructuring"

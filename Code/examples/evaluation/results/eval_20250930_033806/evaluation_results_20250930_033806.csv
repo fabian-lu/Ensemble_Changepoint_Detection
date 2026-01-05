@@ -1,0 +1,81 @@
+dataset,domain,method,model,detected_index,detected_date,confidence,gt_index,gt_date,gt_cause,matched,distance_pts,explanation,reason_correct_heuristic,reason_correct_judge,judge_justification,detection_time_s,run_id
+lga_passengers,Transportation,ensemble,GPT,,,,1524.0,2001-09-01 00:00:00,September 11 terrorist attacks,False,,,False,False,Ground truth not detected,77.70761728286743,eval_20250930_033806
+lga_passengers,Transportation,ensemble,GPT,1187.0,1970-01-01 00:00:00.000002008,0.691140097819764,,,,False,,"The structural break in the monthly passengers at LaGuardia Airport on January 1, 1970, indicates a significant and persistent decrease in the number of passengers. The magnitude of this downshift is 1,726,826 passengers. Before the break, the mean number of passengers was 1,935,831.67, with a standard deviation of 405,254.28, and the trend was decreasing. After the break, the mean dropped to 818,134.73, with a much higher standard deviation of 950,833.52, and the trend shifted to increasing.
+
+**Possible Causes:**
+1. **Economic Recession:** The late 1960s and early 1970s were marked by economic challenges, including the 1969-1970 recession in the United States. This could have led to a decrease in air travel due to reduced consumer spending and business travel.
+2. **Airline Industry Changes:** The late 1960s and early 1970s saw significant changes in the airline industry, including deregulation discussions and changes in airline routes and pricing strategies, which could have impacted passenger numbers.
+3. **External Events:** The Vietnam War was ongoing during this period, potentially affecting travel patterns, although this is speculative without direct evidence linking it to the specific break date.
+
+**Significance Assessment:**
+The confidence level of 69.1% indicates moderate statistical evidence for this structural break. The substantial decrease in the mean number of passengers",False,False,Spurious detection (false positive),77.70761728286743,eval_20250930_033806
+apple,Financial,ensemble,GPT,958.0,2000-09-29 00:00:00,0.7327969044237663,958.0,2000-09-29 00:00:00,Dot-com bubble burst,True,0.0,"**Explanation of Structural Break in Apple Inc. Stock Price:**
+
+1. **What Changed:**
+   - **Magnitude and Direction:** The structural break on 2000-09-29 indicates a significant down shift in the daily stock price of Apple Inc. The mean stock price decreased from 0.85 to 0.31, representing a magnitude change of 0.42 in a downward direction.
+   - **Volatility:** The standard deviation decreased from 0.06 to 0.03, suggesting reduced volatility in the stock price after the break.
+   - **Trend:** Prior to the break, the trend was stable, whereas after the break, the trend became decreasing.
+
+2. **Possible Causes:**
+   - **Timing and Statistical Evidence:** The break date coincides with the end of September 2000, a period marked by broader market volatility and the bursting of the dot-com bubble, which significantly affected technology stocks. This timing suggests that macroeconomic factors could have contributed to the structural break.
+   - **Company-Specific Events:** While specific company news for Apple Inc. around this date is not detailed in the data, it is possible that any negative earnings reports or product announcements could have contributed to the decline.
+
+3. **External Events Near Break Date:**
+   - **Macro Events:** The dot-com bubble burst in 2000, leading to a sharp decline in technology stock valuations. This broader market downturn likely impacted Apple Inc.'s stock price.
+   -",True,,Judge error: AzureOpenAIProvider.__init__() got an unexpected keyword argument 'temperature',98.912193775177,eval_20250930_033806
+bitcoin,Financial,ensemble,GPT,,,,1246.0,2019-04-02 00:00:00,Bitcoin price surge following institutional adoption,False,,,False,False,Ground truth not detected,50.406670570373535,eval_20250930_033806
+bitcoin,Financial,ensemble,GPT,1084.0,2017-12-02 00:00:00,0.651932336112828,,,,False,,"The structural break in the Daily Bitcoin price on December 2, 2017, represents a significant upward shift in the price level. The magnitude of this change is 5808.67 USD, indicating a substantial increase in the average price of Bitcoin.
+
+1. **What Changed:**
+   - **Magnitude and Direction:** Before the break, the average Bitcoin price was 5773.54 USD, with a standard deviation of 1691.54 USD, and an increasing trend. After the break, the average jumped to 12694.68 USD, with a higher standard deviation of 3020.85 USD, indicating increased volatility. The trend shifted to decreasing post-break.
+
+2. **Possible Causes:**
+   - The timing of this break coincides with a period of heightened interest and speculation in cryptocurrencies, particularly Bitcoin, which saw a rapid increase in price during late 2017.
+   - **Potential External Events:**
+     - **Increased Media Coverage and Public Interest:** In late 2017, Bitcoin received significant media attention, contributing to a surge in public interest and investment.
+     - **Introduction of Bitcoin Futures:** On December 10, 2017, the Chicago Board Options Exchange (CBOE) launched Bitcoin futures, followed by the Chicago Mercantile Exchange (CME) on December 18, 2017. The anticipation and subsequent introduction of these financial instruments likely contributed to increased speculation and price volatility.
+     - **Regulatory Developments:**",False,False,Spurious detection (false positive),50.406670570373535,eval_20250930_033806
+debt_ireland,Economic,ensemble,GPT,9.0,2009-01-01 00:00:00,0.6432550787627848,8.0,2008-01-01 00:00:00,Global financial crisis and Irish banking collapse,True,1.0,"**Structural Break Analysis: Irish Government Debt-to-GDP Ratio**
+
+1. **Change Description:**
+   - **Magnitude and Direction:** The structural break on January 1, 2009, indicates a significant upward shift in the debt-to-GDP ratio by 70.75 percentage points. Before the break, the mean ratio was 30.45, and it increased to 83.48 after the break.
+   - **Trend:** Despite the increase in the level, the trend before and after the break remained decreasing, suggesting a consistent effort to reduce the ratio over time.
+
+2. **Possible Causes:**
+   - **Timing and Statistical Evidence:** The break coincides with the global financial crisis of 2008-2009, which severely impacted many economies, including Ireland. The confidence level of 64.3% suggests moderate statistical evidence for the break, indicating that while the change is notable, there is some uncertainty.
+   - **Policy and Economic Factors:** In response to the crisis, the Irish government may have increased borrowing to stabilize the economy, leading to a higher debt-to-GDP ratio. This period also saw significant banking sector bailouts and fiscal stimulus measures.
+
+3. **External Events:**
+   - **Global Financial Crisis (2008-2009):** The collapse of major financial institutions and the subsequent economic downturn likely necessitated increased government borrowing.
+   - **Irish Banking Crisis (2008):** The government issued guarantees for bank liabilities and injected capital into banks",True,,Judge error: AzureOpenAIProvider.__init__() got an unexpected keyword argument 'temperature',0.1287553310394287,eval_20250930_033806
+uk_coal_employ,Economic,ensemble,GPT,,,,102.0,1981-01-01 00:00:00,Margaret Thatcher's coal industry restructuring,False,,,False,False,Ground truth not detected,0.29283595085144043,eval_20250930_033806
+uk_coal_employ,Economic,ensemble,GPT,14.0,1970-01-01 00:00:00.000001929,0.6834826641280405,,,,False,,"**Explanation of Structural Break in UK Coal Mining Employment:**
+
+1. **Change Description:**
+   - **Magnitude and Direction:** There is a significant downward shift in coal mining employment by approximately 211,400 jobs. The mean employment before the break was 1,054,500, which decreased to 741,366.67 after the break.
+   - **Trend:** Prior to the break, the employment trend was increasing, whereas after the break, the trend shifted to decreasing.
+
+2. **Possible Causes:**
+   - The structural break occurred on January 1, 1970. This period aligns with the broader decline in the coal industry due to several factors, including increased competition from other energy sources (such as oil and natural gas), and the mechanization of mining processes which reduced the need for labor.
+   - The late 1960s and early 1970s were also marked by growing environmental concerns and the beginning of stricter regulations, which could have influenced the decline in coal mining employment.
+
+3. **External Events:**
+   - In 1967, the UK government announced the ""Fuel Policy White Paper,"" which aimed to reduce reliance on coal and diversify energy sources. This policy shift likely contributed to the decline in coal mining employment.
+   - The 1970s energy crisis, which began in 1973, further emphasized the need for energy diversification and may have accelerated the decline in coal mining jobs.
+
+4. **Significance of the Change:**",False,False,Spurious detection (false positive),0.29283595085144043,eval_20250930_033806
+uk_coal_employ,Economic,ensemble,GPT,52.0,1970-01-01 00:00:00.000001967,0.7256108136374273,,,,False,,"**Explanation of Structural Break in UK Coal Mining Employment:**
+
+1. **Change Description:**
+   - **Magnitude and Direction:** There is a significant downward shift in employment figures, with a decrease of 172,100 jobs in the coal mining sector. This represents a substantial reduction in workforce size.
+   - **Before Break:** The average employment was approximately 667,957, with a decreasing trend and a standard deviation of 89,416.
+   - **After Break:** The average employment dropped to approximately 167,696, with a continued decreasing trend and increased variability, as indicated by a standard deviation of 111,988.
+
+2. **Possible Causes:**
+   - The structural break in 1970 could be attributed to several factors, including economic, policy, and industry-specific changes.
+   - **Economic and Policy Factors:** The late 1960s and early 1970s were periods of significant economic change in the UK, with shifts towards more diversified energy sources and industrial restructuring. The decline in coal mining employment could be linked to these broader economic trends.
+   - **Technological Advancements:** The introduction of more efficient mining technologies may have reduced the need for labor, contributing to the decline in employment.
+   - **Government Policies:** The UK government may have implemented policies aimed at reducing reliance on coal, such as promoting alternative energy sources or environmental regulations, which could have impacted employment levels.
+
+3. **External Events:**
+   - **Speculative Event:** The Clean",False,False,Spurious detection (false positive),0.29283595085144043,eval_20250930_033806

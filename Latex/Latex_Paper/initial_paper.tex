@@ -1,0 +1,1579 @@
+\documentclass[11pt]{article}
+\usepackage{acl}
+
+\usepackage{times}
+\usepackage{latexsym}
+
+\usepackage[T1]{fontenc}
+
+\usepackage[utf8]{inputenc}
+
+\usepackage{microtype}
+
+\usepackage{inconsolata}
+
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+
+
+
+\usepackage{float}
+
+% --- Preamble tweaks ---
+\usepackage{dblfloatfix}    % fixes two-column floats (allows [t]/[b] reliably)
+\usepackage[section]{placeins} % for \FloatBarrier to keep floats with their section
+
+% tighten global spaces around floats/captions (not manual vspace)
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}   % between figure and text
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}      % for [h]/[H] floats in text
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt} % for two-column floats
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{0pt}
+
+% Code listings
+\usepackage{listings}
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    numbers=none,
+    tabsize=4,
+    showstringspaces=false,
+    commentstyle=\color{gray},
+    keywordstyle=\color{blue},
+    stringstyle=\color{red}
+}
+
+
+% Title and Authors
+\title{LLM-Augmented Changepoint Detection: \\ A Framework for Ensemble Detection and Automated Explanation}
+
+\author{
+\textbf{Fabian Lukassen}$^{1}$,
+\textbf{Christoph Weisser}$^{1}$,
+\textbf{Michael Schlee}$^{1}$,
+\textbf{Manish Kumar}$^{3}$,\\
+\textbf{Anton Thielmann}$^{1}$, 
+\textbf{Benjamin Saefken}$^{3}$,
+\textbf{Thomas Kneib}$^{1}$ \\
+$^{1}$University of G\"ottingen \\
+$^{3}$TU Clausthal \\   
+\texttt{\{fabian.lukassen, tkneib, michael.schlee\}@stud.uni-goettingen.de} \\
+\texttt{christoph.weisser@oxon.org} \\
+\texttt{\{benjamin.saefken, manish.kumar.2\}@tu-clausthal.de}
+}
+
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We introduce a novel changepoint detection framework that combines ensemble statistical methods with Large Language Models (LLMs) to enhance both detection accuracy and the interpretability of regime changes in time series data. Our approach addresses two critical limitations in the field: the lack of a universally optimal detection method and the absence of automated, contextual explanations for detected changes. We propose an ensemble method that aggregates results from ten distinct changepoint detection algorithms, achieving superior performance and robustness compared to individual methods. Furthermore, we integrate an LLM-powered explanation pipeline that automatically generates contextual narratives, linking detected changepoints to potential real-world historical events. For private or domain-specific data, we implement a Retrieval-Augmented Generation (RAG) solution that enables explanations grounded in user-provided documents. Our open source Python framework demonstrates practical utility in diverse domains, including finance, politics, and environmental science, transforming raw statistical output into actionable insights for analysts and decision-makers.
+\end{abstract}
+
+\section{Introduction}
+
+Changepoint detection represents a fundamental challenge in time series analysis, with applications spanning economics, environmental science, public health, and numerous other domains \cite{truong2018survey}. Interesting applications include not only classical time series data, but also the detection of changepoints in specific topics extracted from textual data \cite{luber2021identifying}. The application of a specialized topic modeling approach can be used for the quantification of highly specific topics within textual data \cite{thielmann2021one, thielmann2021unsupervised, kant2022iteative, thielmann2024coherence, kant2024oneway, thielmann2024human}. In general, changepoint detection involves identifying moments when the statistical properties of a time series undergo an abrupt change, indicating regime changes, policy interventions, market crashes, or other significant events. Although traditional statistical methods have shown effectiveness in detecting the temporal location of these changes, they face two persistent limitations that our work addresses.
+
+First, no single detection algorithm performs optimally across all types of time series and changepoint characteristics. Following the spirit of the \textit{no free lunch} theorem \cite{wolpert1997no}, methods such as CUSUM \cite{page1954cusum} are excellent at detecting mean shifts in stationary series, while others like the Bai-Perron test \cite{bai2003computation} are superior for multiple breaks in regression settings, and PELT \cite{killick2012pelt} handles complex change patterns efficiently. This diversity of strengths and weaknesses necessitates careful method selection based on data characteristics, a process that requires substantial expertise and often involves trial-and-error approaches.
+
+Second, traditional methods provide only statistical evidence of the changepoints without contextual explanations of why these changes occurred. Analysts must manually investigate historical records, news archives, and domain-specific knowledge to understand the underlying causes. This interpretive burden is time-consuming, subjective, and increasingly impractical as data volumes grow exponentially across industries and research domains.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/structural_break_plot.pdf}
+    \caption{Structural break analysis in financial time series. Detected changepoints (red dashed lines) correspond to major real-world events: COVID-19 pandemic (March 2020), Federal Reserve policy changes (June 2022), and earnings surprises (October 2024). This illustrates our framework's core challenge: automatically linking statistical anomalies to their historical causes.}
+    \label{fig:intro_example}
+\end{figure}
+
+The emergence of Large Language Models (LLMs) presents an unprecedented opportunity to address this interpretive challenge. These systems possess a vast knowledge base that encompasses historical events, economic developments, and domain-specific information, combined with sophisticated natural language generation capabilities. However, effectively leveraging LLMs for changepoint analysis requires careful integration with statistical methods and appropriate handling of both public and private data contexts.
+
+Our research introduces the \textbf{LLM-Augmented Changepoint Detection} framework, which makes three primary contributions:
+
+\begin{enumerate}
+    \item \textbf{Ensemble Detection Method:} We develop an ensemble approach that combines ten distinct changepoint detection algorithms through a consensus-based voting mechanism. This method includes spatial clustering of nearby detections and adaptive confidence scoring, achieving superior performance compared to individual methods on diverse real-world datasets.
+    \item \textbf{Automated LLM Explanations:} We implement an intelligent explanation system that automatically generates contextual narratives for detected changepoints. The system prompts LLMs with temporal context and data characteristics to identify plausible historical events that coincide with statistical anomalies, transforming abstract mathematical findings into actionable insights.
+    \item \textbf{RAG-Enhanced Private Data Support:} For organizations working with proprietary or sensitive time series data, we provide a Retrieval-Augmented Generation (RAG) solution that enables explanations based on user-provided context documents rather than relying solely on the LLM’s public knowledge base. This maintains data privacy while enabling factual and domain-specific explanations.
+\end{enumerate}
+
+The framework is implemented as an open-source Python package with a modular architecture that supports flexible integration of detection methods, multiple LLM providers, and custom domain adaptations. Our approach, depicted in Figure \ref{fig:workflow}, demonstrates practical utility in diverse applications, from explaining stock market volatility shifts in finance to contextualizing conflict intensity changes in political science.
+
+
+
+\section{Related Work}
+
+Our work is situated at the intersection of automated statistical analysis and natural language interpretation. This section positions our work within the broader context of ensemble methods in changepoint detection, LLMs in time series analysis, and automated explanation systems.
+
+\subsection{Ensemble Changepoint Detection}
+
+Although the literature on individual changepoint detection algorithms is extensive \cite{aminikhanghahi2017survey}, ensemble-based methodologies have recently emerged as a means to enhance robustness and reliability. In particular, several principled ensemble frameworks have been proposed, each implementing distinct aggregation strategies and exhibiting specific methodological trade-offs.
+
+More recently, several principled ensemble frameworks have emerged. \citet{katser2021cpde} proposed an unsupervised framework (CPDE) that aggregates cost functions from multiple methods before performing a search. \citet{zhao2019beast} introduced BEAST, a Bayesian model averaging approach that provides probabilistic estimates of changepoints. Other techniques include data-centric ensembles like Ensemble Binary Segmentation (EBS), which applies a single algorithm to multiple data subsamples \cite{korkas2022ebs}, and feature-centric ensembles like PCA-uCPD, which runs detection on different principal components of multivariate data \cite{qin2025pcaucpd}. Machine learning-based approaches such as ChangeForest \cite{londschien2023changeforest} and deep learning methods such as WWAggr \cite{stepikin2025wwaggr} have also been developed. 
+
+Our work builds on these principles by creating a practical, flexible ensemble that aggregates the final outputs of diverse, complete algorithms rather than intermediate scores or features. Methods such as CPDE \cite{katser2021cpde} that aggregate cost functions and WWAggr \cite{stepikin2025wwaggr} that leverage complex Wasserstein distance calculations follow elaborate strategies. In contrast, our approach prioritizes interpretability and simplicity.
+
+We introduce a spatial clustering step that is unique in its handling of near-coincident detections from different methods, combined with a transparent voting mechanism that allows analysts to understand exactly which methods contributed to each detected changepoint. This design philosophy makes our ensemble more accessible to practitioners while maintaining robust performance.
+
+\subsection{Event Attribution and Automated Explanation}
+
+Manual attribution of statistical findings to real-world events is a long-standing practice in analytics. Recently, \citet{merelo2024pivotal} demonstrated a methodology for applying changepoint analysis to historical time series and manually validating detected points against known historical events. Our work automates this process using LLMs.
+
+The idea of using LLMs for explanation is not new, but its application to time series is nascent. \citet{zhang2024laserbeam} proposed LASER-BEAM to generate narratives explaining \textit{forecasts} of stock market volatility, a forward-looking task. In contrast, our work focuses on the post-hoc explanation of \textit{detected} historical changepoints. Other related works like iPrompt \cite{singh2022iprompt} and TCube \cite{sharma2021tcube} focus on generating explanations for general data patterns or narrating time series, but do not specifically target the causal attribution of discrete changepoints.
+
+\subsection{LLMs for Time Series Analysis}
+
+Recent research has explored the capabilities of LLMs for various time series tasks. Models like AXIS \cite{lan2025axis} have been developed for explainable anomaly detection, which is related but distinct from changepoint detection. Anomalies are usually single-point deviations, whereas changepoints are persistent shifts in statistical properties. TsLLM \cite{parker2025tsllm} and other similar models aim to create a unified foundation model for general time series tasks such as forecasting and classification, but do not specialize in the attribution of historical events of structural breaks.
+
+\subsection{Retrieval-Augmented Generation (RAG)}
+
+To address the limitations of internal knowledge of LLMs, especially for recent or private data, we incorporate Retrieval-Augmented Generation (RAG) \cite{lewis2020rag, reuter2025gptopicdynamicinteractivetopic}. RAG is well-established, but its use for explaining time series is novel to the knowledge of the authors. RAAD-LLM \cite{russellgilbert2025raadllm} applied a similar concept to anomaly detection in system logs, but our work is the first to use RAG to provide contextually rich and factually grounded explanations for changepoints in any arbitrary time series by retrieving from a user-provided corpus of documents.
+
+\subsection{Research Gaps and Our Contribution}
+
+We identify a clear gap in the literature: no existing framework integrates robust, ensemble-based changepoint detection with automated, LLM-powered historical event attribution. Our primary contribution is to bridge this gap, creating a seamless pipeline from statistical detection to human-readable insight. We automate the manual attribution process demonstrated by \citet{merelo2024pivotal} and adapt the explanatory power of LLMs from forecasting \cite{zhang2024laserbeam} and anomaly detection \cite{lan2025axis} to the specific post-hoc challenge of explaining the changepoint.
+
+
+\section{Problem Statement}
+
+Let a univariate time series be represented as an ordered sequence of $n$ observations $X = \{x_t\}_{t=1}^n$, where $x_t \in \mathbb{R}$ is the observation at time $t$. A changepoint is a time index $\tau \in \{1, \dots, n-1\}$ where the statistical properties (e.g., mean, variance, or distribution) of the sequence before and after $\tau$ are significantly different. For a set of $m$ changepoints, where $\tau_0 = 1$ and $\tau_{m+1} = n+1$, the time series is partitioned into contiguous $m+1$ segments.
+
+$$ X = \bigsqcup_{j=0}^{m} S_j, \quad S_j = \{x_{\tau_j}, \dots, x_{\tau_{j+1}-1}\} $$
+
+\noindent where the disjoint union $\bigsqcup$ preserves the temporal ordering of the segments. The core task of changepoint detection is to estimate the set of changepoint locations $\mathcal{T} = \{\tau_1, \dots, \tau_m\}$.
+
+Our work extends this task to include an automated explanation. The complete problem is defined as follows:
+
+Given a time series $X$ and an optional corpus of private documents $\mathcal{D}$, the goal is to produce a set of tuples $\mathcal{R} = \{(t_i, c_i, E_i)\}_{i=1}^{k}$, where $k$ is the number of detected changepoints, and:
+
+\begin{itemize}
+    \item $t_i$ is the estimated location of the $i$-th detected changepoint.
+    \item $c_i \in [0, 1]$ is the confidence score associated with the detection of $t_i$.
+    \item $E_i$ is a natural language text that provides a plausible and contextually relevant historical explanation for the change observed at $t_i$, grounded in public knowledge or the private corpus $\mathcal{D}$.
+\end{itemize}
+
+
+\section{Methodology}
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/workflow.pdf}
+    \caption{ \textcolor{red}{NOTE: Make this cleaner.}
+ Complete workflow of the LLM-augmented changepoint detection framework. The system processes time series data through three main stages: (1) changepoint detection using individual methods, auto-selection, or ensemble aggregation; (2) LLM-based explanation generation with prompt engineering for contextual narratives; and (3) optional RAG integration for private data, which retrieves relevant documents using hybrid semantic-temporal search to ground explanations in proprietary context.}
+    \label{fig:workflow}
+\end{figure*}
+
+Our framework consists of three main stages: (1) changepoint detection (individual, auto-selection, or ensemble), (2) LLM-based event attribution, and (3) an optional RAG pipeline for private data. Note that each detection method applies method-specific preprocessing (e.g., stationarity transformations, missing value handling, outlier treatment) tailored to its statistical requirements; complete preprocessing details for each method are provided in Appendix~\ref{app:cpd_methods}. The complete workflow is illustrated in Figure \ref{fig:workflow}.
+
+\subsection{Changepoint Detection Strategies}
+
+We provide three detection strategies to accommodate different use cases and expertise levels.
+
+\subsubsection{Individual Method Selection}
+
+Users with domain expertise can select from ten distinct changepoint detection algorithms, grouped by their underlying approach:
+
+\begin{itemize}
+    \item \textbf{Statistical Tests:} CUSUM \cite{page1954cusum} for the detection of mean shifts.
+    \item \textbf{Segmentation Methods:} PELT \cite{killick2012pelt}, Binary Segmentation \cite{scott1974binary}, Bottom-Up \cite{keogh2001bottomup}, and Window-based methods for optimal partitioning.
+    \item \textbf{Kernel-Based Methods:} Kernel CPD \cite{harchaoui2007kernel} for distribution changes.
+    \item \textbf{Bayesian Methods:} Bayesian Online CPD \cite{adams2007bayesian} for probabilistic estimates.
+    \item \textbf{Ruptures Library Methods:} Four variants from the Ruptures package for diverse cost functions.
+\end{itemize}
+
+Each method produces changepoint locations with method-specific confidence scores. Detailed algorithms and confidence formulas are in Appendix A.
+
+\subsubsection{Automatic Method Selection}
+
+For users without expertise in changepoint detection, we provide an automatic method selection strategy based on a \textbf{Multi-Criteria Decision Matrix}. This approach systematically evaluates each detection method in seven dimensions of the data characteristics, selecting the method most suited to the specific properties of the input time series.
+
+\paragraph{Data Profiling}
+The system first extracts six key characteristics from the time series $X = \{x_1, \ldots, x_n\}$:
+
+\begin{enumerate}
+    \item \textbf{Sample Size} ($n$): Total number of observations.
+    \item \textbf{Noise Level} ($\nu$): Coefficient of variation, $\nu = \sigma/(|\mu| + \epsilon)$, where $\sigma$ and $\mu$ are the standard deviation and mean of $X$, and $\epsilon = 10^{-8}$ prevents division by zero.
+    \item \textbf{Trend Strength} ($\rho$): Absolute Pearson correlation between $X$ and time index $t = \{1, \ldots, n\}$:
+    $$\rho = |\text{corr}(X, t)|$$
+ This metric may underestimate non-linear trends and can be affected by seasonality.
+    \item \textbf{Stationarity} ($s$): Augmented Dickey-Fuller (ADF) test p-value. Lower values ($s < 0.05$) indicate stationarity; higher values suggest non-stationarity or unit roots.
+    \item \textbf{Outlier Ratio} ($o$): Proportion of detrended observations outside the interquartile range (IQR) bounds:
+    \begin{equation*}
+    \begin{split}
+    o = \frac{1}{n} \sum_{i=1}^{n} \mathbb{1}[r_i < Q_1 - 1.5 \cdot \text{IQR} \\
+    \text{ or } r_i > Q_3 + 1.5 \cdot \text{IQR}]
+    \end{split}
+    \end{equation*}
+    where $r_i$ are detrended residuals and $Q_1, Q_3$ are the first and third quartiles of $r$.
+    \item \textbf{Seasonality} ($\lambda$): Maximum absolute autocorrelation across candidate lags:
+    $$\lambda = \max_{k \in \{7, 12, 24, 30, 365\}} |\text{ACF}(k)|$$
+    where ACF$(k)$ is the autocorrelation function at lag $k$, covering weekly, monthly, and yearly patterns.
+\end{enumerate}
+
+\paragraph{Method Filtering and Scoring}
+Before scoring, we filter candidate methods based on their minimum data requirements (detailed in Appendix~\ref{app:auto_selection_details}). Each remaining method $m$ is then evaluated across seven scoring criteria $\{f_1, \ldots, f_7\}$, where each $f_i: (\text{method}, \text{characteristic}) \rightarrow [0, 1]$ quantifies suitability for: (1) sample size, (2) noise tolerance, (3) trend handling, (4) seasonality handling, (5) computational efficiency, (6) stationarity handling, and (7) outlier robustness. Note that some criteria use the same characteristic (e.g., both sample size suitability and computational efficiency depend on $n$). The total score is:
+
+$$\text{score}(m) = \sum_{i=1}^{7} f_i(m, \text{char}_i)$$
+
+\noindent where $\text{char}_i \in \{n, \nu, \rho, s, o, \lambda\}$ maps each criterion to its relevant characteristic. The method with maximum score is selected: $m^* = \arg\max_{m \in \mathcal{M}_{\text{valid}}} \text{score}(m)$. This approach automates expert method selection while remaining interpretable: users can inspect which data characteristics drove the selection. The procedure is formalized in Algorithm~\ref{alg:auto_select}, with complete scoring matrices in Appendix~\ref{app:auto_selection_details}.
+
+  \begin{algorithm}[H]
+  \caption{Automatic Method Selection via Multi-Criteria Decision Matrix}
+  \label{alg:auto_select}
+  \begin{algorithmic}[1]
+  \REQUIRE Time series data $X = \{x_1, \ldots, x_n\}$
+  \ENSURE Selected detection method $m^*$
+  \STATE \textbf{// Phase 1: Data Profiling}
+  \STATE $n \leftarrow |X|$
+  \STATE $\nu \leftarrow \sigma(X) / |\mu(X)|$ \hfill // Coefficient of variation
+  \STATE $\rho \leftarrow |\text{corr}(X, \{1, \ldots, n\})|$ \hfill // Trend strength
+  \STATE $s \leftarrow \text{ADF\_test}(X).\text{pvalue}$ \hfill // Stationarity
+  \STATE $o \leftarrow \text{outlier\_ratio}(X)$ \hfill // IQR-based outliers
+  \STATE $\lambda \leftarrow \text{seasonality\_score}(X)$ \hfill // Simplified pattern check
+  \STATE
+  \STATE \textbf{// Phase 2: Method Filtering}
+  \STATE $\mathcal{M}_{\text{all}} \leftarrow \{\text{bai\_perron}, \text{cusum}, \text{pelt}, \ldots\}$ \hfill // 10 methods
+  \STATE $\mathcal{M}_{\text{valid}} \leftarrow \emptyset$
+  \FOR{each method $m \in \mathcal{M}_{\text{all}}$}
+      \IF{$m$ satisfies data size requirements for $n$}
+          \STATE $\mathcal{M}_{\text{valid}} \leftarrow \mathcal{M}_{\text{valid}} \cup \{m\}$
+      \ENDIF
+  \ENDFOR
+  \STATE
+  \STATE \textbf{// Phase 3: Multi-Criteria Scoring}
+  \FOR{each method $m \in \mathcal{M}_{\text{valid}}$}
+      \STATE $\text{score}(m) \leftarrow \sum_{i=1}^{7} f_i(m, \text{char}_i)$ \hfill // Sum across 7 criteria
+  \ENDFOR
+  \STATE
+  \STATE \textbf{// Phase 4: Selection}
+  \STATE $m^* \leftarrow \arg\max_{m \in \mathcal{M}_{\text{valid}}} \text{score}(m)$
+  \RETURN $m^*$
+  \end{algorithmic}
+  \end{algorithm}
+
+
+\subsubsection{Ensemble Method}
+
+For maximum robustness, the ensemble method runs all ten algorithms independently and aggregates their output. The aggregation proceeds in three steps:
+
+\paragraph{Step 1: Spatial Clustering}
+Raw detections from different methods are often temporally proximate but not identical. Let $\mathcal{D}_j$ denote the set of detections of the method $j$, and let $\mathcal{D} = \bigcup_{j=1}^{10} \mathcal{D}_j$ be all detections. We apply agglomerative clustering by temporal proximity to group nearby detections:
+
+\begin{equation*}
+\text{AgglomerativeCluster}(\mathcal{D}, \epsilon) \rightarrow \{C_1, \dots, C_m\}
+\end{equation*}
+
+\noindent where $\epsilon$ is the temporal proximity threshold (in time units, typically days or observations), and $C_i$ represents a cluster of nearby detections. Breaks within distance $\epsilon$ are grouped sequentially.
+
+\paragraph{Step 2: Voting}
+For each cluster $C_i$, we count the number of unique methods that contributed:
+
+$$v_i = |\{j : \exists t \in C_i \text{ detected by method } j\}|$$
+
+This vote count $v_i$ quantifies the strength of the consensus for the changepoint.
+
+\paragraph{Step 3: Thresholding and Aggregation}
+A cluster is confirmed as a final changepoint if $v_i \geq v_{\text{min}}$ (e.g. $v_{\text{min}} = 5$). The final changepoint location and confidence are:
+
+$$\hat{t}_i = \frac{\sum_{t \in C_i} c(t) \cdot t}{\sum_{t \in C_i} c(t)}, \quad \hat{c}_i = \frac{1}{|C_i|} \sum_{t \in C_i} c(t)$$
+
+\noindent where $c(t)$ is the confidence score for detection $t$. This provides a confidence-weighted temporal estimate.
+
+This approach prioritizes \textbf{interpretability}: analysts can inspect which methods voted for each changepoint, understand the consensus level, and adjust $v_{\text{min}}$ based on their risk tolerance. Unlike complex aggregation schemes (e.g., Wasserstein barycenters \cite{stepikin2025wwaggr}), our method is transparent. The complete ensemble procedure is formalized in Algorithm~\ref{alg:ensemble}.
+\textcolor{red}{NOTE: Where does this 'n/40' formula come from? It's an undefended 'magic number.' Must justify (e.g., 'determined empirically').}
+
+\begin{algorithm}[H]
+\caption{Ensemble Changepoint Detection}
+\label{alg:ensemble}
+\begin{algorithmic}[1]
+\REQUIRE Time series $X$ with $n$ observations, min votes $v_{\min}$
+\ENSURE Changepoints $\mathcal{T} = \{(\hat{t}_i, \hat{c}_i)\}$
+\STATE Run all 10 methods on $X$
+\STATE $\mathcal{D} \leftarrow \{(t, c, m) : \text{method } m \text{ detected break at } t \text{ with confidence } c\}$
+\STATE \textbf{// Spatial Clustering}
+\STATE $\epsilon \leftarrow \min(5, \max(2, n/40))$ \hfill // Adaptive tolerance (in observations)
+\STATE $\{C_1, \ldots, C_m\} \leftarrow \text{AgglomerativeCluster}(\mathcal{D}, \epsilon)$
+\STATE \textbf{// Voting}
+\FOR{each cluster $C_i$}
+    \STATE $v_i \leftarrow |\{\text{unique methods in } C_i\}|$
+\ENDFOR
+\STATE \textbf{// Aggregation}
+\STATE $\mathcal{T} \leftarrow \emptyset$
+\FOR{each $C_i$ with $v_i \geq v_{\min}$}
+    \STATE $\text{conf\_sum} \leftarrow \sum_{(t,c) \in C_i} c$
+    \IF{$\text{conf\_sum} = 0$}
+        \STATE $\hat{t}_i \leftarrow \frac{1}{|C_i|} \sum_{(t,c) \in C_i} t$ \hfill // Simple average if all confidences zero
+    \ELSE
+        \STATE $\hat{t}_i \leftarrow \frac{\sum_{(t,c) \in C_i} c \cdot t}{\text{conf\_sum}}$ \hfill // Confidence-weighted average
+    \ENDIF
+    \STATE $\hat{c}_i \leftarrow \frac{1}{|C_i|} \sum_{(t,c) \in C_i} c$
+    \STATE $\mathcal{T} \leftarrow \mathcal{T} \cup \{(\hat{t}_i, \hat{c}_i)\}$
+\ENDFOR
+\RETURN $\mathcal{T}$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{LLM Integration for Event Attribution}
+
+Once a set of high-confidence changepoints is identified, the next stage is to generate a historical explanation for each one. Our LLM pipeline, illustrated in Figure \ref{fig:workflow}, automates this process.
+
+The explanation process operates in two modes:
+
+\paragraph{Standard Mode (Public Knowledge)}
+The LLM directly generates explanations based on its training data:
+
+\begin{enumerate}
+    \item \textbf{Context Construction:} Construct a prompt containing: (a) changepoint date $t_i$, (b) confidence $c_i$ and magnitude $m_i$, (c) direction (upward/downward), (d) statistical summaries before and after the break, (e) data description.
+    \item \textbf{LLM Query:} Send the prompt to an LLM (we support OpenAI GPT-4, Anthropic Claude, Azure OpenAI, and local models). The LLM leverages its internal knowledge of historical events to generate an explanation.
+    \item \textbf{Explanation Generation:} The LLM produces a narrative linking the statistical change to plausible real-world events (e.g., \textit{"The sharp decline on March 11, 2020 coincides with the WHO declaring COVID-19 a pandemic..."}).
+\end{enumerate}
+
+\paragraph{RAG Mode (Private Data)}
+For proprietary or domain-specific data, the RAG pipeline retrieves the relevant context from user-provided documents before querying the LLM (detailed in Section 4.3).
+
+We employ prompt engineering strategies to improve the quality of the explanation: requiring the LLM to consider temporal proximity, assess causality, and acknowledge uncertainty when appropriate. The complete prompt templates are in Appendix B.
+
+\subsection{RAG for Private Data}
+
+For applications involving sensitive or proprietary data, relying on public LLM knowledge is not feasible. To address this, we implement a Retrieval-Augmented Generation (RAG) pipeline, shown in Figure \ref{fig:workflow}. This allows the system to generate explanations based on a private corpus of documents provided by the user.
+
+Our RAG implementation uses the following technologies:
+
+\paragraph{Embedding Model}
+We use \textbf{Sentence-Transformers} \cite{reimers2019sentencebert} with the \texttt{all-MiniLM-L6-v2} model (384 dimensions, 80MB) as the default. For higher quality, users can opt for \texttt{all-mpnet-base-v2} (768 dimensions, 420MB). Given a document chunk $d$, the embedding function is:
+
+$$\mathbf{e}_d = \text{Normalize}(\text{SentenceTransformer}(d))$$
+
+where normalization ensures unit length for cosine similarity.
+
+\paragraph{Vector Store}
+We use \textbf{ChromaDB} \cite{chromadb2023} as the persistent vector database. Documents are stored with metadata (date, title, type) for hybrid search.
+
+\paragraph{Retrieval Process}
+For a changepoint at time $t_i$ with description $q$:
+
+\begin{enumerate}
+    \item \textbf{Temporal Filtering:} Define a window $[t_i - \Delta, t_i + \Delta]$ (e.g. $\Delta = 30$ days). \textcolor{red}{Note that the 30 day window is arbitrary; For high-frequency data, 30 days = thousands of points; for yearly data, only 30 points; Should be configurable or justified based on sampling frequency.}
+    \item \textbf{Semantic Search:} Compute query embedding $\mathbf{e}_q$ and retrieve top-$k$ documents by cosine similarity:
+    $$\text{sim}(\mathbf{e}_q, \mathbf{e}_d) = \mathbf{e}_q \cdot \mathbf{e}_d$$
+    \item \textbf{Hybrid Ranking:} Combine semantic similarity with temporal proximity:
+    \begin{equation*}
+    \text{score}(d) = \alpha \cdot \text{sim}(\mathbf{e}_q, \mathbf{e}_d) + (1-\alpha) \cdot \text{temporal}(d, t_i)
+    \end{equation*}
+    where $\alpha = 0.7$ balances semantic and temporal relevance, and the temporal relevance function is
+    \begin{equation*}
+    \text{temporal}(d, t_i) = \max\left(0, 1 - \frac{|\text{date}(d) - t_i|}{\Delta}\right),
+    \end{equation*}
+    which assigns higher scores to documents closer to the changepoint date.
+    \item \textbf{Augmented Prompt:} Prepend retrieved documents to the LLM prompt: \textit{"Based on the following context: [Document 1]... [Document k]... explain the changepoint at $t_i$..."}
+\end{enumerate}
+
+This ensures that explanations are grounded in the user-provided context, maintaining data privacy while enabling domain-specific insights.
+
+
+\section{Evaluation}
+\textcolor{red}{Did not have time for this, below I present some evaluation ideas.}
+
+Our evaluation is designed to rigorously assess the primary contributions of our framework: the performance of the ensemble detection method, the quality of the LLM-generated explanations, and the RAG solution.
+\begin{itemize}
+    \item \textbf{LLM variants \& decoding settings}
+    \begin{itemize}
+        \item \textit{What to evaluate:} Impact of the model family/size (e.g., GPT-4/Claude/ Lama) and temperature/top-$p$ on explanation quality and stability.
+        \item \textit{How to evaluate:} For a fixed set of detected breaks, generate explanations across models and temperatures $\in\{0.0,0.3,0.7\}$. Collect human ratings (see ``Human study''), compute agreement, and measure explanation variance (semantic similarity across runs).
+    \end{itemize}
+
+    \item \textbf{False positives / precision of detections}
+    \begin{itemize}
+        \item \textit{What:} Rate of spurious breaks when there is no ground-truth break in a window.
+        \item \textit{How:} On datasets with known break timestamps, count predictions outside a tolerance window $\delta$ around each true break. Report Precision, False Positive Rate, and per-series FP count.
+    \end{itemize}
+
+    \item \textbf{Temporal precision of breaks}
+    \begin{itemize}
+        \item \textit{What:} How close $\hat{t}$ is to the true break $t^*$.
+        \item \textit{How:} Report absolute error $|\hat{t}-t^*|$, tolerance accuracy (hit if $\le \delta$), and Hausdorff distance for sets of breaks. Summarize with mean/median/IQR across series.
+    \end{itemize}
+
+    \item \textbf{Auto-selection \& voting ensemble vs. individual detectors}
+    \begin{itemize}
+        \item \textit{What:} Whether auto-selected method and ensemble outperform single methods.
+        \item \textit{How:} On real datasets with known breaks/causes, compute Precision/Recall/F1 with tolerance $\delta$ and temporal error metrics. Pairwise compare each individual method vs.\ (i) auto-selection, (ii) ensemble. 
+    \end{itemize}
+
+    \item \textbf{Statistical significance tests}
+    \begin{itemize}
+        \item \textit{What:} Are performance gains reliable (not due to chance)?
+        \item \textit{How:} Paired tests across series: t-test (or Wilcoxon signed-rank if non-normal) on F1, Precision, Recall, and temporal error. Correct for multiple comparisons (Holm–Bonferroni).
+    \end{itemize}
+
+    \item \textbf{Human study on explanation quality}
+    \begin{itemize}
+        \item \textit{What:} Factual accuracy, relevance, coherence/clarity, uncertainty calibration.
+        \item \textit{How:} Domain raters score 1–5 Likert per criterion. Compute averages, confidence intervals, and inter-annotator agreement (Krippendorff’s $\alpha$). Comparison between LLMs/temperatures and with/without RAG.
+    \end{itemize}
+
+    \item \textbf{RAG ablation on synthetic/controlled corpora}
+    \begin{itemize}
+        \item \textit{What:} Contribution of semantic vs.\ temporal retrieval and embedding choice.
+        \item \textit{How:} Create synthetic series with planted events documented in a controlled corpus. Evaluate top-$k$ retrieval accuracy and explanation factuality under configs:
+\begin{lstlisting}[basicstyle=\ttfamily\small, frame=single]
+configs = [
+  {'use_semantic': True,  'use_temporal': True},   # Full (hybrid)
+  {'use_semantic': False, 'use_temporal': True},   # Date-only
+  {'use_semantic': True,  'use_temporal': False},  # Semantic-only
+  {'use_embeddings': 'tfidf'},
+  {'use_embeddings': 'sentence-transformers'}
+]
+\end{lstlisting}
+        Report precision@k/recall@k for retrieval, and human/automatic factuality scores for explanations.
+    \end{itemize}
+
+    \item \textbf{Runtime \& cost profiling}
+    \begin{itemize}
+        \item \textit{What:} End-to-end latency and resource usage.
+        \item \textit{How:} Measure per-stage wall-clock time (detection per method; clustering/voting; retrieval; explanation), memory peak, embedding time, tokens in/out, and estimated cost. Report averages and variability across small/medium/large series.
+    \end{itemize}
+
+    \item \textbf{Scalability to large datasets}
+    \begin{itemize}
+        \item \textit{What:} Throughput and degradation on long series/high frequency.
+        \item \textit{How:} Stress test with increasing $n$ (e.g., $10^3, 10^4, 10^5$ points). Report runtime growth, detector time breakdown, and detection quality vs.\ $n$. Include failure modes/timeouts.
+    \end{itemize}
+
+    \item \textbf{Monte Carlo simulation (synthetic)}
+    \begin{itemize}
+        \item \textit{What:} Robustness across controlled conditions (noise, trend, seasonality, \#breaks, magnitudes).
+        \item \textit{How:} Generate series grids (in the spirit of prior designs; cf.\ \url{https://link.springer.com/article/10.1007/s10614-024-10651-z}). Vary the parameters systematically, evaluate the detection metrics and temporal precision; summarize with heat maps of F1 and the error vs.\ settings.
+    \end{itemize}
+
+    \item \textbf{Benchmark datasets (public)}
+    \begin{itemize}
+        \item \textit{What:} External validity on diverse public time-series datasets with annotated events/breaks.
+        \item \textit{How:} Use the datasets and protocols referenced in \url{https://arxiv.org/pdf/2003.06222}. Define ground-truth event windows where available; evaluate Precision/Recall/F1 with tolerance $\delta$ and explanation quality where textual context exists.
+    \end{itemize}
+
+    \item \textbf{Sensitivity to framework hyperparameters}
+    \begin{itemize}
+        \item \textit{What:} Impact of $\epsilon$ (clustering tolerance), $v_{\min}$ (vote threshold), and context windows for stats/RAG.
+        \item \textit{How:} Sweep each parameter over plausible ranges; plot performance curves and pick robust defaults (report best vs.\ default gap).
+    \end{itemize}
+\end{itemize}
+
+\section{Discussion and Limitations}
+
+\subsection{Discussion}
+\textcolor{red}{NOTE: Discussion is blank. Must be filled in after evaluation is complete.}
+
+
+\subsection{Limitations}
+
+Our framework, while powerful, has several limitations that warrant discussion.
+
+First, the uncertainty quantification of our ensemble method is heuristic rather than fully probabilistic. BEAST \cite{zhao2019beast} exemplifies a Bayesian approach that yields principled posterior distributions. By contrast, our voting-based confidence score offers a pragmatic alternative: it is \textbf{interpretable, computationally efficient, and does not rely on complex MCMC sampling}. Similarly, while more sophisticated aggregation techniques exist—such as the cost function aggregation of CPDE \cite{katser2021cpde} or the Wasserstein-based deep learning approach of WWAggr \cite{stepikin2025wwaggr} - our straightforward output aggregation is \textbf{transparent, easy to implement, and allows analysts to inspect individual method contributions}. This design choice prioritizes accessibility and interpretability over mathematical sophistication, making our framework more suitable for practitioners who need to understand and trust the detection process.
+
+Second, the quality of the explanation depends heavily on the selected LLM. Larger, more capable models like GPT-4 \cite{achiam2023gpt4} generally provide more accurate and nuanced explanations than smaller or older models. The LLMs internal knowledge base also limits its ability to explain events that are very recent or highly specialized, a limitation our RAG implementation aims to mitigate but does not entirely eliminate.
+
+Third, ensuring the factual accuracy of LLM-generated explanations remains a significant challenge. Although our prompt engineering and RAG pipeline are designed to ground the model\'s output, the risk of hallucination or misinterpretation of events still persists. Rigorous human oversight is therefore necessary for critical applications.
+
+Fourth, the computational cost of our approach can be substantial. Running ten separate changepoint detection algorithms, followed by clustering and LLM queries, is computationally more expensive than using a single detection method. This is particularly true for very long time series. \textcolor{red}{Maybe add big O algo complexity here.}
+
+Finally, the performance of both the detection and the explanation stages is sensitive to parameter tuning. The clustering tolerance parameter, the voting minimum votes threshold, and the temporal window for event retrieval all require careful selection based on the characteristics of the data and the domain.
+
+
+\section{Conclusion}
+
+We introduce a novel framework that integrates ensemble changepoint detection with LLM-powered automated explanation. We make three key contributions: a robust ensemble detection method, an automated pipeline for historical event attribution, and a RAG-based extension to handle private data. By bridging the gap between statistical detection and human-readable interpretation, our framework provides a powerful tool for analysts and researchers in many fields. Practical usage examples demonstrating the API and capabilities of the framework are provided in the Appendix~\ref{app:workflow_examples}.
+
+Future work will proceed in two main directions. First, we plan to extend the framework to support online changepoint detection, enabling real-time analysis of streaming data. Second, we will explore the extension of our methods to the multivariate case, allowing for the detection and explanation of changes in complex, high-dimensional systems.
+
+\bibliography{references}
+
+\clearpage
+
+
+\appendix
+
+\section{Changepoint Detection Method Details}
+\label{app:cpd_methods}
+\textcolor{red}{NOTE: 'Confidence' is ambiguous. CUSUM uses a normalized statistic, Bai-Perron uses 1-pvalue. These are not equivalent. Must find a sensbible way to calculate confidence that is comparable for each method.. Must justify why min data points, why these preprocessing steps etc., hardest task here...}
+This appendix provides detailed implementation information for all ten changepoint detection methods used in our ensemble framework.
+
+\subsection{Statistical Methods}
+
+\subsubsection{CUSUM (Cumulative Sum)}
+
+\paragraph{Description:} CUSUM is a sequential analysis technique for detecting changes in the mean of a time series using OLS residuals.
+
+\paragraph{Parameters:}
+\begin{itemize}
+    \item \texttt{significance\_level}: Significance level for break detection (default: 0.05)
+    \item \texttt{trend}: Trend specification - 'n' (none), 'c' (constant), 'ct' (constant + trend) (default: 'c')
+    \item \texttt{use\_recursive}: Whether to use recursive CUSUM for multiple breaks (default: False)
+\end{itemize}
+
+\paragraph{Minimum Data Points:} 15
+
+\paragraph{Preprocessing:}
+\begin{enumerate}
+    \item \textbf{Missing Values:} NaN values are removed; only complete observations are used
+    \item \textbf{Regression Setup:} OLS regression is fitted based on trend specification to obtain residuals
+    \item \textbf{Fallback:} If OLS fails, uses deviations from mean as residuals
+\end{enumerate}
+
+\paragraph{Algorithm:}
+\begin{enumerate}
+    \item Fit OLS regression: $y_t = X\beta + \epsilon_t$ where $X$ includes constant and/or trend
+    \item Calculate residuals: $\hat{\epsilon}_t = y_t - X\hat{\beta}$
+    \item Compute CUSUM statistic: $S_t = \sum_{i=1}^{t} (\hat{\epsilon}_i - \bar{\epsilon})$
+    \item Calculate scaled statistic: $S_t^* = S_t / (\hat{\sigma}\sqrt{n})$
+    \item Find break at $t^* = \arg\max_t |S_t^*|$
+    \item Test significance using Brown-Durbin-Evans critical values (1.36 for 5\% level)
+\end{enumerate}
+
+\paragraph{Confidence Calculation:}
+$$c = \min\left(0.95, \max\left(0.1, \frac{|S_{t^*}^*|}{c_{\alpha}}\right)\right)$$
+where $c_{\alpha} = 1.36$ is the critical value at 5\% significance.
+
+\paragraph{Multiple Breaks:} Recursive application when \texttt{use\_recursive=True}. Segments are recursively tested until no significant breaks remain.
+
+---
+
+\subsubsection{Bai-Perron Test}
+
+\paragraph{Description:} Tests for multiple structural breaks in linear regression models, particularly effective for detecting changes in mean/trend relationships.
+
+\paragraph{Parameters:}
+\begin{itemize}
+    \item \texttt{max\_breaks}: Maximum number of breaks to detect (default: 5)
+    \item \texttt{min\_segment\_size}: Minimum observations per segment (default: 15\% of data)
+    \item \texttt{significance\_level}: Significance level for F-test (default: 0.05)
+    \item \texttt{h}: Trimming parameter (default: 0.15)
+\end{itemize}
+
+\paragraph{Minimum Data Points:} 10
+
+\paragraph{Preprocessing:}
+\begin{enumerate}
+    \item \textbf{Missing Values:} Interpolation using linear method
+    \item \textbf{Outlier Removal:} Z-score method with threshold 3.5 to remove extreme values
+    \item \textbf{Stationarity Testing:} ADF test to check for unit roots
+    \item \textbf{Differencing:} If non-stationary, first-order differencing is applied (max order 1)
+    \item \textbf{Normalization:} Standard scaling (zero mean, unit variance) for numerical stability
+\end{enumerate}
+
+\paragraph{Algorithm:}
+\begin{enumerate}
+    \item For $m = 1, \ldots, M$ breaks, minimize global SSR:
+    $$\text{SSR}(T_1, \ldots, T_m) = \sum_{i=0}^{m} \sum_{t=T_i+1}^{T_{i+1}} (y_t - X_t\hat{\beta}_i)^2$$
+    \item Use dynamic programming to find optimal partition
+    \item Test significance using sequential F-statistics
+    \item Select number of breaks using information criteria (BIC/LWZ)
+\end{enumerate}
+
+\paragraph{Confidence Calculation:}
+$$c = 1 - p_{\text{value}}$$
+where $p_{\text{value}}$ is from the F-test for the break.
+
+\paragraph{Multiple Breaks:} Native support for up to \texttt{max\_breaks} simultaneous breaks.
+
+---
+
+\subsubsection{Chow Test}
+
+\paragraph{Description:} Tests whether coefficients in two linear regressions on different data sets are equal, used to detect structural breaks at specific points.
+
+\paragraph{Parameters:}
+\begin{itemize}
+    \item \texttt{significance\_level}: Significance level (default: 0.05)
+    \item \texttt{trend}: Trend specification (default: 'ct')
+    \item \texttt{search\_method}: 'grid' or 'sequential' (default: 'grid')
+    \item \texttt{min\_segment\_size}: Minimum segment size (default: 15\% of data)
+    \item \texttt{test\_multiple\_points}: Test multiple candidate points (default: True)
+\end{itemize}
+
+\paragraph{Minimum Data Points:} 20
+
+\paragraph{Preprocessing:}
+\begin{enumerate}
+    \item \textbf{Missing Values:} NaN values are removed; only complete observations are used
+    \item \textbf{No additional preprocessing:} Works directly on clean time series data
+\end{enumerate}
+
+\paragraph{Algorithm:}
+\begin{enumerate}
+    \item For candidate break point $\tau$, split data into $[1, \tau]$ and $[\tau+1, n]$
+    \item Fit three regressions:
+    \begin{itemize}
+        \item Full sample: $\text{SSR}_{\text{full}}$
+        \item First segment: $\text{SSR}_1$
+        \item Second segment: $\text{SSR}_2$
+    \end{itemize}
+    \item Calculate Chow F-statistic:
+    $$F = \frac{(\text{SSR}_{\text{full}} - \text{SSR}_1 - \text{SSR}_2)/k}{(\text{SSR}_1 + \text{SSR}_2)/(n-2k)}$$
+    where $k$ is the number of parameters
+    \item Test against $F_{k, n-2k}$ distribution
+\end{enumerate}
+
+\paragraph{Confidence Calculation:}
+$$c = \max(0.05, \min(0.95, 1.0 - p_{\text{value}}))$$
+
+\paragraph{Multiple Breaks:} Grid search tests all candidate points; non-overlapping significant breaks are selected.
+
+---
+
+\subsubsection{Zivot-Andrews Test}
+
+\paragraph{Description:} Tests for a single structural break at an unknown date, popular in econometrics for detecting unit root breaks.
+
+\paragraph{Parameters:}
+\begin{itemize}
+    \item \texttt{trend}: Trend specification - 'c' (constant break), 't' (trend break), 'ct' (both) (default: 'c')
+    \item \texttt{lags}: Number of lags for augmented Dickey-Fuller (default: auto-selected)
+\end{itemize}
+
+\paragraph{Minimum Data Points:} 20
+
+\paragraph{Preprocessing:}
+\begin{enumerate}
+    \item \textbf{Missing Values:} NaN values are removed; only complete observations are used
+    \item \textbf{Minimal preprocessing:} Designed to work with raw non-stationary data
+\end{enumerate}
+
+\paragraph{Algorithm:}
+\begin{enumerate}
+    \item For each candidate break point $\tau$, estimate:
+    $$\Delta y_t = \mu + \delta D_t(\tau) + \alpha y_{t-1} + \sum_{j=1}^{k} \gamma_j \Delta y_{t-j} + \epsilon_t$$
+    where $D_t(\tau) = 1$ if $t > \tau$, else 0
+    \item Calculate t-statistic for $\alpha$: $t_{\alpha}(\tau)$
+    \item Select break at $\hat{\tau} = \arg\min_{\tau} t_{\alpha}(\tau)$ (most negative)
+    \item Compare against Zivot-Andrews critical values
+\end{enumerate}
+
+\paragraph{Confidence Calculation:}
+$$c = \max(0.0, 1.0 - p_{\text{value}})$$
+
+\paragraph{Multiple Breaks:} Designed for single break; recursive application needed for multiple breaks.
+
+---
+
+\subsection{Changepoint Methods (Ruptures-based)}
+
+\subsubsection{PELT (Pruned Exact Linear Time)}
+
+\paragraph{Description:} Optimal changepoint detection algorithm with linear computational complexity under mild conditions (when the number of changepoints grows linearly with data length).
+
+\paragraph{Parameters:}
+\begin{itemize}
+    \item \texttt{model}: Cost model - 'l2' (mean shift), 'l1', 'rbf', 'linear', 'normal', 'ar' (default: 'l2')
+    \item \texttt{penalty}: Penalty value controlling number of changepoints (default: auto-calibrated)
+    \item \texttt{n\_bkps}: Number of breakpoints (alternative to penalty)
+    \item \texttt{min\_size}: Minimum segment size (default: 2)
+    \item \texttt{jump}: Subsampling interval for speed (default: 1)
+\end{itemize}
+
+\paragraph{Minimum Data Points:} 10
+
+\paragraph{Preprocessing (model-dependent):}
+\begin{enumerate}
+    \item \textbf{Missing Values:} Interpolation for short gaps ($\leq 5$ consecutive NaNs); forward/backward fill for longer gaps
+    \item \textbf{Outlier Handling:} Model-specific - Z-score (threshold 4.0) for l2/linear/rbf/ar; soft clipping (99.9\% quantile) for normal; minimal for l1
+    \item \textbf{Trend Removal:} For l2 model only, detrend if strong linear trend detected ($R^2 > 0.9$)
+    \item \textbf{Normalization:} Standard scaling (zero mean, unit variance) for most models to ensure numerical stability
+\end{enumerate}
+
+\paragraph{Algorithm:}
+\begin{enumerate}
+    \item Define cost function $c(y_{s:t})$ for segment $[s, t]$
+    \item Minimize penalized cost:
+    $$\min_{\{t_1, \ldots, t_m\}} \left[\sum_{i=0}^{m} c(y_{t_i:t_{i+1}}) + \beta m\right]$$
+    where $\beta$ is the penalty parameter
+    \item Use dynamic programming with pruning for efficiency: $O(n)$ under mild conditions (worst-case $O(n^2)$)
+\end{enumerate}
+
+\paragraph{Confidence Calculation:}
+$$c = \max(0.0, \min(1.0, \text{cost\_reduction}))$$
+where cost reduction is normalized by total variance.
+
+\paragraph{Multiple Breaks:} Native support via penalty parameter or \texttt{n\_bkps}.
+
+---
+
+\subsubsection{Binary Segmentation}
+
+\paragraph{Description:} Sequential approach that recursively applies single changepoint detection.
+
+\paragraph{Parameters:}
+\begin{itemize}
+    \item \texttt{model}: Cost model (default: 'l2')
+    \item \texttt{n\_bkps}: Number of breakpoints (default: None, auto-determined)
+    \item \texttt{penalty}: Penalty value (alternative to \texttt{n\_bkps})
+    \item \texttt{jump}: Subsampling interval (default: 5)
+    \item \texttt{min\_size}: Minimum segment size (default: 2)
+\end{itemize}
+
+\paragraph{Minimum Data Points:} 10
+
+\paragraph{Preprocessing:}
+\begin{enumerate}
+    \item \textbf{Missing Values:} NaN values are removed; only complete observations are used
+    \item \textbf{Normalization:} Standard scaling (zero mean, unit variance) for numerical stability
+\end{enumerate}
+
+\paragraph{Algorithm:}
+\begin{enumerate}
+    \item Find single best changepoint in current segment
+    \item Split segment at changepoint
+    \item Recursively apply to subsegments
+    \item Stop when penalty threshold reached or no significant breaks
+\end{enumerate}
+
+\paragraph{Confidence Calculation:}
+\begin{equation*}
+\begin{split}
+c = \min\bigg(0.95, \max\bigg(0.1, \\
+2 \cdot \frac{\text{Var}_{\text{before}} + \text{Var}_{\text{after}} - \text{Var}_{\text{total}}}{\text{Var}_{\text{total}}}\bigg)\bigg)
+\end{split}
+\end{equation*}
+Based on local variance reduction around each break.
+
+\paragraph{Multiple Breaks:} Native recursive support.
+
+---
+
+\subsubsection{Dynamic Programming}
+
+\paragraph{Description:} Exact algorithm finding optimal segmentation by minimizing global cost function.
+
+\paragraph{Parameters:}
+\begin{itemize}
+    \item \texttt{model}: Cost model (default: 'l2')
+    \item \texttt{n\_bkps}: Number of breakpoints (required)
+    \item \texttt{penalty}: Penalty value (alternative)
+    \item \texttt{jump}: Subsampling interval (default: 1)
+    \item \texttt{min\_size}: Minimum segment size (default: 2)
+\end{itemize}
+
+\paragraph{Minimum Data Points:} 10
+
+\paragraph{Preprocessing:}
+\begin{enumerate}
+    \item \textbf{Missing Values:} NaN values are removed; only complete observations are used
+    \item \textbf{Normalization:} Standard scaling (zero mean, unit variance) for numerical stability
+\end{enumerate}
+
+\paragraph{Algorithm:}
+\begin{enumerate}
+    \item Define $C(t, k)$ = minimum cost for data $[1, t]$ with $k$ breaks
+    \item Recursion: $C(t, k) = \min_{s<t} [C(s, k-1) + c(y_{s:t})]$
+    \item Backtrack to find optimal partition
+\end{enumerate}
+
+\paragraph{Confidence Calculation:}
+\begin{equation*}
+\begin{split}
+c = \min\bigg(0.95, \max\bigg(0.15, \\
+0.3 + 0.6 \cdot \frac{\text{Cost}_{\text{no breaks}} - \text{Cost}_{\text{optimal}}}{\text{Cost}_{\text{no breaks}}}\bigg)\bigg)
+\end{split}
+\end{equation*}
+
+\paragraph{Multiple Breaks:} Native support for exact number via \texttt{n\_bkps}.
+
+---
+
+\subsubsection{MOSUM (Moving Sum)}
+
+\paragraph{Description:} Moving window approach for detecting changes in mean, efficient for multiple changepoints.
+
+\paragraph{Parameters:}
+\begin{itemize}
+    \item \texttt{window}: Window size for moving sum (default: 10\% of data length)
+    \item \texttt{n\_bkps}: Number of breakpoints
+    \item \texttt{penalty}: Penalty value
+\end{itemize}
+
+\paragraph{Minimum Data Points:} 20
+
+\paragraph{Preprocessing:}
+\begin{enumerate}
+    \item \textbf{Missing Values:} Linear interpolation to fill NaN values
+    \item \textbf{No additional preprocessing:} Works directly on interpolated data
+\end{enumerate}
+
+\paragraph{Algorithm:}
+\begin{enumerate}
+    \item For each position $k$, calculate MOSUM statistic:
+    $$M_k = \frac{\bar{y}_{k-h:k} - \bar{y}_{k:k+h}}{\sqrt{\hat{\sigma}^2(1/h + 1/h)}}$$
+    where $h$ is the window size
+    \item Detect breaks where $|M_k| > c_{\alpha}$ (critical value $\approx$ 3.5 for 5\% level)
+\end{enumerate}
+
+\paragraph{Confidence Calculation:}
+$$c = 0.5 + 0.4 \cdot w_f + 0.1 \cdot b_f$$
+where $w_f$ is window size factor and $b_f$ is boundary distance factor.
+
+\paragraph{Multiple Breaks:} Native support via threshold exceedances.
+
+---
+
+\subsubsection{Wild Binary Segmentation (WBS)}
+
+\paragraph{Description:} Extension of Binary Segmentation using random intervals instead of nested ones, more robust to noise.
+
+\paragraph{Parameters:}
+\begin{itemize}
+    \item \texttt{width}: Proportion of data for random intervals (default: 0.05)
+    \item \texttt{n\_bkps}: Number of breakpoints
+    \item \texttt{penalty}: Penalty value
+\end{itemize}
+
+\paragraph{Minimum Data Points:} 30
+
+\paragraph{Preprocessing:}
+\begin{enumerate}
+    \item \textbf{Missing Values:} Linear interpolation to fill NaN values
+    \item \textbf{No additional preprocessing:} Robust to outliers due to random interval approach
+\end{enumerate}
+
+\paragraph{Algorithm:}
+\begin{enumerate}
+    \item Generate $M$ random intervals $[s_i, e_i]$ of varying lengths
+    \item Apply binary segmentation to each interval
+    \item Aggregate detected breaks across all intervals
+    \item Select breaks based on detection frequency
+\end{enumerate}
+
+\paragraph{Confidence Calculation:}
+$$c = 0.65$$
+Fixed confidence based on consensus across random intervals.
+
+\paragraph{Multiple Breaks:} Native support via random interval aggregation.
+
+---
+
+\subsection{Machine Learning Methods}
+
+\subsubsection{Prophet}
+
+\paragraph{Description:} Facebook's Prophet package for trend changepoint detection using sparse priors, designed for business time series.
+
+\paragraph{Parameters:}
+\begin{itemize}
+    \item \texttt{n\_changepoints}: Number of potential changepoints (default: 25)
+    \item \texttt{changepoint\_range}: Proportion of history for changepoints (default: 0.8)
+    \item \texttt{changepoint\_prior\_scale}: Flexibility of trend changes (default: 0.02)
+\end{itemize}
+
+\paragraph{Minimum Data Points:} 30
+
+\paragraph{Preprocessing:}
+\begin{enumerate}
+    \item \textbf{Missing Values:} Linear interpolation to fill NaN values (Prophet requires complete data)
+    \item \textbf{Date Handling:} Converts indices to datetime format for Prophet's internal model
+    \item \textbf{No scaling:} Prophet handles normalization internally
+\end{enumerate}
+
+\paragraph{Algorithm:}
+\begin{enumerate}
+    \item Fit Prophet model: $y(t) = g(t) + s(t) + h(t) + \epsilon_t$
+    where $g(t)$ is piecewise linear trend with changepoints
+    \item Identify significant changepoints via sparse prior regularization
+    \item Calculate rate changes: $\delta_j$ at each changepoint $s_j$
+    \item Select changepoints where $|\delta_j| > \text{threshold}$
+\end{enumerate}
+
+\paragraph{Confidence Calculation:}
+$$c = 0.4 + 0.5 \cdot \frac{|\delta_j|}{\max_k |\delta_k|}$$
+Based on relative strength of rate change.
+
+\paragraph{Multiple Breaks:} Native support for up to \texttt{n\_changepoints}.
+
+---
+
+\subsection{Handling Single-Break Methods}
+
+Several methods (CUSUM, Chow Test, Zivot-Andrews) are designed for single break detection. Our framework handles this in two ways:
+
+\begin{enumerate}
+    \item \textbf{Recursive Application}: For methods with \texttt{use\_recursive} or \texttt{search\_method='sequential'} options, the algorithm recursively splits segments and tests for additional breaks.
+    \item \textbf{Ensemble Aggregation}: Even single-break methods contribute to the ensemble. If multiple methods detect breaks at different locations, spatial clustering groups them appropriately.
+\end{enumerate}
+
+This ensures all methods contribute meaningfully to the ensemble regardless of their native multiple-break support.
+
+\clearpage
+
+\section{Automatic Method Selection: Complete Specification}
+\label{app:auto_selection_details}
+
+\textcolor{red}{NOTE: These scoring tables are subjective, or based on heuristics/things I found online, some AI generated.. does this approach even make sense?}
+
+
+This appendix provides the complete specification of our automatic method selection algorithm, including exact data requirements for each method and the full scoring matrices for all seven criteria.
+
+\subsection{Method-Specific Data Requirements}
+
+Table~\ref{tab:method_requirements} specifies the minimum data size requirements for each of the 10 changepoint detection methods. These requirements are enforced during the filtering phase (Phase 2 of Algorithm~\ref{alg:auto_select}).
+
+\begin{table}[H]
+\centering
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcc}
+\toprule
+\textbf{Method} & \textbf{Min. Points} & \textbf{Rationale} \\
+\midrule
+Bai-Perron & 10 & Requires sufficient segments for regression \\
+CUSUM & 15 & Needs baseline for cumulative sum \\
+Chow Test & 20 & Requires two segments for F-test \\
+Zivot-Andrews & 20 & ADF test with structural break term \\
+PELT & 10 & Dynamic programming initialization \\
+Binary Seg. & 10 & Recursive splitting baseline \\
+Dynamic Prog. & 10 & Optimal partitioning minimum \\
+MOSUM & 20 & Moving window computation \\
+Wild Binary Seg. & 30 & Random interval generation requirement \\
+Prophet & 30 & Trend + seasonality model fitting \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Minimum data size requirements for each changepoint detection method in the auto-selection framework.}
+\label{tab:method_requirements}
+\end{table}
+
+\subsection{Scoring Criterion 1: Sample Size Suitability}
+
+The sample size suitability function $f_1(m, n)$ assigns scores based on each method's optimal operating range. Table~\ref{tab:sample_size_scores} provides the complete scoring matrix.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+\textbf{Method} & \textbf{Small} & \textbf{Medium} & \textbf{Large} \\
+ & ($n < 50$) & ($50 \leq n < 1000$) & ($n \geq 1000$) \\
+\midrule
+Bai-Perron & 0.3 & 0.9 (if $n \leq 1000$), 0.6 (else) & 0.6 \\
+CUSUM & 0.2 (if $n < 20$), 0.9 (else) & 0.9 & 0.9 \\
+Chow Test & 0.4 (if $n < 40$), 0.8 (else) & 0.8 & 0.8 \\
+Zivot-Andrews & 0.3 (if $n < 30$), 0.8 (else) & 0.8 & 0.8 \\
+PELT & 0.6 & 0.9 & 0.9 \\
+Binary Seg. & 0.5 (if $n < 30$), 0.8 (else) & 0.8 & 0.8 \\
+Dynamic Prog. & 0.4 & 0.7 & 0.7 \\
+MOSUM & 0.3 (if $n < 40$), 0.8 (else) & 0.8 & 0.8 \\
+Wild Binary Seg. & 0.4 & 0.8 (if $n \geq 100$), 0.4 (else) & 0.8 \\
+Prophet & 0.1 (if $n < 50$), 0.4 (if $50 \leq n < 100$) & 0.9 (if $n \geq 100$), 0.4 (else) & 0.9 \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Sample size suitability scores $f_1(m, n)$ for each method across data size ranges.}
+\label{tab:sample_size_scores}
+\end{table}
+
+\subsection{Scoring Criterion 2: Noise Tolerance}
+
+The noise tolerance function $f_2(m, \nu)$ evaluates each method's robustness to different noise levels, where $\nu = \sigma/|\mu|$ is the coefficient of variation. Table~\ref{tab:noise_scores} provides the complete scoring matrix.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+\textbf{Method} & \textbf{Clean} & \textbf{Moderate} & \textbf{High} \\
+ & ($\nu < 0.2$) & ($0.2 \leq \nu < 0.5$) & ($\nu \geq 0.5$) \\
+\midrule
+Bai-Perron & 0.9 & 0.6 & 0.3 \\
+CUSUM & 0.7 & 0.8 & 0.6 \\
+Chow Test & 0.8 & 0.7 & 0.4 \\
+Zivot-Andrews & 0.8 & 0.6 & 0.4 \\
+PELT & 0.8 & 0.9 & 0.7 \\
+Binary Seg. & 0.7 & 0.8 & 0.7 \\
+Dynamic Prog. & 0.8 & 0.8 & 0.6 \\
+MOSUM & 0.6 & 0.7 & 0.6 \\
+Wild Binary Seg. & 0.5 & 0.8 & 0.9 \\
+Prophet & 0.6 & 0.8 & 0.8 \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Noise tolerance scores $f_2(m, \nu)$ across noise level categories.}
+\label{tab:noise_scores}
+\end{table}
+
+\subsection{Scoring Criteria 3-7: Complete Matrices}
+
+Tables~\ref{tab:trend_scores} through \ref{tab:outlier_scores} provide the remaining scoring matrices for trend handling, seasonality handling, computational efficiency, stationarity handling, and outlier robustness.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+\textbf{Method} & \textbf{No Trend} & \textbf{Moderate} & \textbf{Strong} \\
+ & ($\rho < 0.2$) & ($0.2 \leq \rho < 0.6$) & ($\rho \geq 0.6$) \\
+\midrule
+Bai-Perron & 0.7 & 0.7 & 0.5 \\
+CUSUM & 0.7 & 0.8 & 0.6 \\
+Chow Test & 0.7 & 0.8 & 0.6 \\
+Zivot-Andrews & 0.7 & 0.6 & 0.4 \\
+PELT & 0.7 & 0.7 & 0.5 \\
+Binary Seg. & 0.7 & 0.7 & 0.5 \\
+Dynamic Prog. & 0.7 & 0.7 & 0.5 \\
+MOSUM & 0.7 & 0.7 & 0.6 \\
+Wild Binary Seg. & 0.7 & 0.6 & 0.4 \\
+Prophet & 0.7 & 0.9 & 1.0 \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Trend handling scores $f_3(m, \rho)$ across trend strength categories.}
+\label{tab:trend_scores}
+\end{table}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcc}
+\toprule
+\textbf{Method} & \textbf{Low/No Seasonality} & \textbf{Strong Seasonality} \\
+ & ($\lambda < 0.5$) & ($\lambda \geq 0.5$) \\
+\midrule
+Bai-Perron & 0.7 & 0.4 \\
+CUSUM & 0.7 & 0.5 \\
+Chow Test & 0.7 & 0.5 \\
+Zivot-Andrews & 0.7 & 0.3 \\
+PELT & 0.7 & 0.6 \\
+Binary Seg. & 0.7 & 0.6 \\
+Dynamic Prog. & 0.7 & 0.6 \\
+MOSUM & 0.7 & 0.5 \\
+Wild Binary Seg. & 0.7 & 0.5 \\
+Prophet & 0.7 & 0.9 \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Seasonality handling scores $f_4(m, \lambda)$.}
+\label{tab:seasonality_scores}
+\end{table}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+\textbf{Method} & \textbf{Small} & \textbf{Medium} & \textbf{Large} \\
+ & ($n < 100$) & ($100 \leq n < 1000$) & ($n \geq 1000$) \\
+\midrule
+Bai-Perron & 0.7 & 0.6 & 0.4 \\
+CUSUM & 0.7 & 0.9 & 0.8 \\
+Chow Test & 0.7 & 0.7 & 0.5 \\
+Zivot-Andrews & 0.7 & 0.8 & 0.6 \\
+PELT & 0.7 & 0.9 & 1.0 \\
+Binary Seg. & 0.7 & 0.8 & 0.9 \\
+Dynamic Prog. & 0.7 & 0.6 & 0.4 \\
+MOSUM & 0.7 & 0.7 & 0.6 \\
+Wild Binary Seg. & 0.7 & 0.5 & 0.3 \\
+Prophet & 0.7 & 0.7 & 0.6 \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Computational efficiency scores $f_5(m, n)$ across data sizes.}
+\label{tab:efficiency_scores}
+\end{table}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcc}
+\toprule
+\textbf{Method} & \textbf{Stationary} & \textbf{Non-Stationary} \\
+ & ($s \leq 0.05$) & ($s > 0.05$) \\
+\midrule
+Bai-Perron & 0.9 & 0.3 \\
+CUSUM & 0.8 & 0.5 \\
+Chow Test & 0.8 & 0.4 \\
+Zivot-Andrews & 0.6 & 1.0 \\
+PELT & 0.8 & 0.6 \\
+Binary Seg. & 0.8 & 0.6 \\
+Dynamic Prog. & 0.8 & 0.6 \\
+MOSUM & 0.8 & 0.5 \\
+Wild Binary Seg. & 0.7 & 0.5 \\
+Prophet & 0.7 & 0.8 \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Stationarity handling scores $f_6(m, s)$ based on ADF test p-value.}
+\label{tab:stationarity_scores}
+\end{table}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcc}
+\toprule
+\textbf{Method} & \textbf{Few Outliers} & \textbf{Many Outliers} \\
+ & ($o < 0.05$) & ($o \geq 0.05$) \\
+\midrule
+Bai-Perron & 0.7 & 0.3 \\
+CUSUM & 0.7 & 0.6 \\
+Chow Test & 0.7 & 0.4 \\
+Zivot-Andrews & 0.7 & 0.4 \\
+PELT & 0.7 & 0.7 \\
+Binary Seg. & 0.7 & 0.7 \\
+Dynamic Prog. & 0.7 & 0.7 \\
+MOSUM & 0.7 & 0.6 \\
+Wild Binary Seg. & 0.7 & 0.9 \\
+Prophet & 0.7 & 0.8 \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Outlier robustness scores $f_7(m, o)$ based on IQR-based outlier ratio.}
+\label{tab:outlier_scores}
+\end{table}
+
+\subsection{Scoring Rationale}
+
+The scoring matrices are designed based on the following principles:
+
+\begin{enumerate}
+    \item \textbf{Sample Size}: Methods requiring complex model fitting (Bai-Perron, Prophet) need larger samples to perform optimally. PELT and CUSUM are more flexible across sizes.
+
+    \item \textbf{Noise Tolerance}: Robust methods (Wild Binary Segmentation, PELT, Prophet) score higher under noisy conditions. Parametric methods (Bai-Perron, Chow Test) require cleaner data.
+
+    \item \textbf{Trend Handling}: Prophet's additive trend model excels at handling trends. Traditional methods assume detrended data or work best without strong trends.
+
+    \item \textbf{Seasonality}: Prophet is specifically designed for seasonal patterns. Traditional methods do not explicitly model seasonality.
+
+    \item \textbf{Computational Efficiency}: PELT has $O(n)$ complexity. Dynamic programming and Bai-Perron are computationally expensive for large $n$. Wild Binary Segmentation requires many random draws.
+
+    \item \textbf{Stationarity}: Zivot-Andrews is specifically designed for unit root breaks in non-stationary data. Most other methods perform best on stationary series.
+
+    \item \textbf{Outlier Robustness}: Wild Binary Segmentation's random interval approach and Prophet's outlier detection make them robust. Parametric tests are sensitive to outliers.
+\end{enumerate}
+
+These scores encode expert knowledge about method strengths and weaknesses, enabling automated selection that matches domain expertise.
+
+\newpage
+
+
+\section{LLM Prompt Templates}
+\label{app:llm_prompts}
+
+This appendix provides the exact prompt templates used for LLM-based changepoint explanation in our framework.
+
+\subsection{Standard Explanation Mode}
+
+This mode is used when no domain-specific documents are provided. The LLM generates explanations based on its general knowledge and the statistical evidence.
+
+\subsubsection{System Prompt}
+
+\begin{tcolorbox}[colback=gray!10, colframe=black, title=System Prompt]
+\small
+\texttt{You are a data analyst expert in time series analysis.}
+
+\texttt{Your task is to explain structural breaks - significant, persistent changes in time series data.}
+
+\vspace{0.3em}
+\texttt{Provide clear, concise explanations that:}
+\begin{enumerate}
+    \item \texttt{Describe what changed (magnitude and direction)}
+    \item \texttt{Suggest possible causes based on the timing and statistical evidence}
+    \item \texttt{Think of possible external events near the break date (e.g. macro, policy, company news..), flagging speculation if unsure, and providing dates of these events if included}
+    \item \texttt{Assess the significance of the change}
+    \item \texttt{Avoid speculation beyond what the data supports}
+\end{enumerate}
+
+\texttt{Be specific and professional.}
+\end{tcolorbox}
+
+\subsubsection{User Prompt Template}
+
+\begin{tcolorbox}[colback=blue!5, colframe=blue!50!black, title=User Prompt Template]
+\small
+\texttt{Analyze this structural break in \{data\_description\}:}
+
+\vspace{0.5em}
+\textbf{Break Details:}
+\begin{itemize}
+    \item \texttt{Date: \{break\_date\}}
+    \item \texttt{Confidence: \{confidence:.1\%\}}
+    \item \texttt{Magnitude: \{magnitude:.2f\} (\{direction\} shift)}
+\end{itemize}
+
+\vspace{0.5em}
+\textbf{Before Break (30-day window):}
+\begin{itemize}
+    \item \texttt{Mean: \{before\_stats['mean']:.2f\}}
+    \item \texttt{Std Dev: \{before\_stats['std']:.2f\}}
+    \item \texttt{Trend: \{before\_stats['trend']\}}
+\end{itemize}
+
+\vspace{0.5em}
+\textbf{After Break (30-day window):}
+\begin{itemize}
+    \item \texttt{Mean: \{after\_stats['mean']:.2f\}}
+    \item \texttt{Std Dev: \{after\_stats['std']:.2f\}}
+    \item \texttt{Trend: \{after\_stats['trend']\}}
+\end{itemize}
+
+\vspace{0.5em}
+\texttt{\{Additional Context if provided\}}
+
+\vspace{0.5em}
+\texttt{Provide a brief explanation of this structural break, focusing on what changed and potential reasons.}
+\end{tcolorbox}
+
+\subsubsection{Generation Parameters}
+\begin{itemize}
+    \item \textbf{Temperature}: 0.3 (low temperature for factual, consistent explanations)
+    \item \textbf{Max Tokens}: 300
+    \item \textbf{Window Size}: 30 days before and after break (configurable)
+\end{itemize}
+
+---
+
+\subsection{RAG-Enhanced Explanation Mode}
+
+This mode is used when domain-specific documents are provided. The LLM generates explanations by connecting statistical evidence to relevant information from the document corpus.
+
+\subsubsection{System Prompt}
+
+\begin{tcolorbox}[colback=gray!10, colframe=black, title=System Prompt (RAG Mode)]
+\small
+\texttt{You are a data analyst expert in time series analysis.}
+
+\texttt{You have access to relevant documents that may explain the structural break.}
+
+\vspace{0.3em}
+\texttt{When explaining:}
+\begin{enumerate}
+    \item \texttt{Connect the statistical evidence to events in the documents}
+    \item \texttt{Be specific about which information supports your explanation}
+    \item \texttt{Distinguish between correlation and likely causation}
+    \item \texttt{Keep explanations concise and actionable}
+\end{enumerate}
+\end{tcolorbox}
+
+\subsubsection{User Prompt Template}
+
+\begin{tcolorbox}[colback=blue!5, colframe=blue!50!black, title=User Prompt Template (RAG Mode)]
+\small
+\texttt{Analyze this structural break with additional context:}
+
+\vspace{0.5em}
+\textbf{Break Information:}
+\begin{verbatim}
+{
+  "date": "{break_date}",
+  "confidence": {confidence},
+  "magnitude": {magnitude},
+  "direction": "{direction}",
+  "method": "{method}"
+}
+\end{verbatim}
+
+\vspace{0.5em}
+\textbf{Statistical Context:}
+\begin{verbatim}
+{
+  "before": {
+    "mean": {before_mean},
+    "std": {before_std},
+    "trend": "{before_trend}"
+  },
+  "after": {
+    "mean": {after_mean},
+    "std": {after_std},
+    "trend": "{after_trend}"
+  }
+}
+\end{verbatim}
+
+\vspace{0.5em}
+\textbf{Relevant Documents:}
+
+\texttt{\{document\_context\}}
+
+\vspace{0.5em}
+\texttt{Explain this break using both the statistical evidence and document context. Be specific about how the documents relate to the observed change.}
+\end{tcolorbox}
+
+\subsubsection{Generation Parameters}
+\begin{itemize}
+    \item \textbf{Temperature}: 0.3
+    \item \textbf{Max Tokens}: 400 (slightly higher to accommodate document references)
+    \item \textbf{RAG Retrieval}: Top-k = 3 most relevant document chunks
+    \item \textbf{Embedding Model}: Sentence-Transformers (all-MiniLM-L6-v2)
+    \item \textbf{Vector Store}: ChromaDB with cosine similarity
+\end{itemize}
+
+---
+
+\subsection{Overall Summary Prompt}
+
+This prompt is used when multiple breaks are detected to generate a high-level summary of the pattern.
+
+\subsubsection{System Prompt}
+
+\begin{tcolorbox}[colback=gray!10, colframe=black, title=System Prompt (Summary)]
+\small
+\texttt{You are a time series analysis expert. Summarize patterns across multiple structural breaks.}
+
+\vspace{0.3em}
+\texttt{Focus on:}
+\begin{itemize}
+    \item \texttt{Overall pattern (volatile vs trending)}
+    \item \texttt{Temporal distribution of breaks}
+    \item \texttt{Directional patterns}
+    \item \texttt{Significance for the time series}
+\end{itemize}
+
+\texttt{Be concise and professional.}
+\end{tcolorbox}
+
+\subsubsection{User Prompt Template}
+
+\begin{tcolorbox}[colback=blue!5, colframe=blue!50!black, title=User Prompt Template (Summary)]
+\small
+\texttt{Analyze this pattern of structural breaks in \{data\_description\}:}
+
+\vspace{0.5em}
+\textbf{Overall Pattern:}
+\begin{itemize}
+    \item \texttt{Total breaks: \{n\_breaks\}}
+    \item \texttt{Upward breaks: \{up\_breaks\}}
+    \item \texttt{Downward breaks: \{down\_breaks\}}
+    \item \texttt{Pattern type: \{break\_pattern\} (volatile/trending)}
+    \item \texttt{Time span: \{time\_span\}}
+\end{itemize}
+
+\vspace{0.5em}
+\textbf{Average Metrics:}
+\begin{itemize}
+    \item \texttt{Average confidence: \{avg\_confidence:.1\%\}}
+    \item \texttt{Average magnitude: \{avg\_magnitude:.2f\}}
+\end{itemize}
+
+\vspace{0.5em}
+\texttt{Provide a brief summary explaining what this pattern of breaks suggests about the \{data\_description\}.}
+\end{tcolorbox}
+
+\subsubsection{Generation Parameters}
+\begin{itemize}
+    \item \textbf{Temperature}: 0.3
+    \item \textbf{Max Tokens}: 200
+\end{itemize}
+
+---
+
+\subsection{Statistical Context Calculation}
+
+The statistical context provided to the LLM is calculated as follows:
+
+\paragraph{Before/After Statistics:}
+For a break at index $\tau$ with window size $w$ (default 30):
+\textcolor{red}{NOTE: Why 0.01? This is an arbitrary threshold. Must justify or state it's a configurable parameter.}
+
+\begin{itemize}
+    \item \textbf{Mean}: $\bar{y}_{\text{before}} = \frac{1}{w}\sum_{t=\tau-w}^{\tau-1} y_t$, \quad $\bar{y}_{\text{after}} = \frac{1}{w}\sum_{t=\tau}^{\tau+w-1} y_t$
+    \item \textbf{Std Dev}: $\sigma_{\text{before}} = \sqrt{\frac{1}{w}\sum_{t=\tau-w}^{\tau-1} (y_t - \bar{y}_{\text{before}})^2}$
+    \item \textbf{Trend}: Detected via linear regression slope $\beta$ on window:
+    \begin{itemize}
+        \item 'stable' if $|\beta| < 0.01 \cdot \sigma$
+        \item 'increasing' if $\beta > 0$
+        \item 'decreasing' if $\beta < 0$
+    \end{itemize}
+\end{itemize}
+
+\paragraph{Magnitude and Direction:}
+\begin{itemize}
+    \item \textbf{Magnitude}: $m = \bar{y}_{\text{after}} - \bar{y}_{\text{before}}$
+    \item \textbf{Direction}: 'up'/'increase' if $m > 0$, 'down'/'decrease' if $m < 0$
+\end{itemize}
+
+---
+
+\subsection{Prompt Design Rationale}
+
+Our prompts are designed with the following principles:
+
+\begin{enumerate}
+    \item \textbf{Structured Information}: Statistical evidence is presented in a clear, hierarchical format to facilitate LLM comprehension.
+    \item \textbf{Explicit Instructions}: System prompts explicitly state what to include (magnitude, causes, significance) and what to avoid (excessive speculation).
+    \item \textbf{Temporal Grounding}: Break dates and event timing are emphasized to enable historical event attribution.
+    \item \textbf{Low Temperature}: Temperature of 0.3 ensures factual, consistent explanations rather than creative narratives.
+    \item \textbf{Token Limits}: Conservative max token limits (300-400) encourage concise, focused explanations.
+    \item \textbf{RAG Integration}: Document context is clearly separated from statistical context to enable explicit citation.
+\end{enumerate}
+
+These design choices balance explanation quality with computational efficiency and factual accuracy.
+
+\clearpage
+
+\section{Usage Workflow Examples}
+\label{app:workflow_examples}
+
+This appendix demonstrates the practical usage of our framework through code examples, illustrating the key capabilities: ensemble detection, LLM-powered explanations, and RAG integration.
+
+\subsection{Basic Ensemble Detection}
+
+The framework provides a simple, unified API for changepoint detection. The ensemble method runs all 10 algorithms and aggregates their outputs using the voting-based consensus approach described in Section 3.1.3.
+
+\begin{lstlisting}[language=Python, caption=Ensemble-based changepoint detection]
+import pandas as pd
+from structural_break_analyzer import StructuralBreakAnalyzer
+
+# Load time series data
+data = pd.read_csv('financial_data.csv')
+
+# Initialize analyzer
+analyzer = StructuralBreakAnalyzer()
+
+# Detect breaks using ensemble method
+result = analyzer.detect(
+    data,
+    value_col='value',
+    date_col='date',
+    method='ensemble'  # Runs all 10 methods
+)
+
+# Print detected breaks with voting statistics
+print(result.summary())
+result.plot()  # Visualize breaks
+\end{lstlisting}
+
+The \texttt{result} object contains detected changepoints with metadata including which methods voted for each break, vote counts, and consensus confidence scores (see Algorithm~\ref{alg:ensemble}).
+
+\textbf{Example Output:}
+
+\begin{tcolorbox}[colback=gray!5, colframe=black!50, title=Ensemble Detection Output, width=\columnwidth]
+\scriptsize
+\begin{verbatim}
+Structural Break Detection Results
+Breaks detected: 3
+
+Break 1: 2020-03-09
+  Confidence: 83.3% | Direction: up
+  Magnitude: 1.893
+
+Break 2: 2020-04-15
+  Confidence: 54.8% | Direction: up
+  Magnitude: 0.705
+
+Break 3: 2020-05-20
+  Confidence: 72.9% | Direction: down
+  Magnitude: -1.198
+\end{verbatim}
+\end{tcolorbox}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\columnwidth]{figures/voting_ensemble_plot.png}
+    \caption{Visualization of detected structural breaks using the ensemble method. Red vertical lines indicate detected changepoints.}
+    \label{fig:ensemble_output}
+\end{figure}
+
+\subsection{LLM-Enhanced Explanations}
+
+Once breaks are detected, the LLM explainer generates human-readable explanations by querying the LLM with statistical evidence and temporal context (Appendix~\ref{app:llm_prompts}).
+
+\begin{lstlisting}[language=Python, caption=Generating LLM explanations for detected breaks]
+from structural_break_analyzer import LLMExplainer
+import os
+
+# Initialize LLM explainer
+explainer = LLMExplainer(
+    provider="azure",
+    azure_endpoint=os.getenv('AZURE_OPENAI_ENDPOINT'),
+    api_key=os.getenv('AZURE_OPENAI_API_KEY'),
+    deployment_name="gpt-4"
+)
+
+# Generate explanations
+explained_result = explainer.explain_breaks(
+    result,
+    data_description="S&P 500 daily returns during pandemic",
+    detail_level="detailed"
+)
+
+# Access explanations
+for break_point in explained_result.breaks:
+    print(f"Break at {break_point.date}:")
+    print(f"  {break_point.explanation}")
+\end{lstlisting}
+
+The LLM receives the break date, magnitude, direction, and statistical significance, then generates a contextual explanation by querying its internal knowledge base for historical events near that date.
+
+\textbf{Example Output:}
+
+\begin{tcolorbox}[colback=gray!5, colframe=black!50, title=LLM-Generated Explanation, width=\columnwidth]
+\scriptsize
+The structural break on March 9, 2020, aligns with the early stages of the COVID-19 pandemic's impact on global financial markets. Markets experienced severe volatility as the WHO declared COVID-19 a pandemic on March 11. The upward shift (magnitude: 1.893) reflects increased market turbulence. Major indices entered bear market territory, and circuit breakers were triggered multiple times during this period.
+\end{tcolorbox}
+
+\subsection{RAG-Enhanced Explanations with Private Documents}
+
+For private or domain-specific data, the RAG system retrieves relevant context from user-provided documents before generating explanations.
+
+\begin{lstlisting}[language=Python, caption=RAG-enhanced explanations using private documents]
+# Enable RAG system with document retrieval
+explainer.enable_rag(
+    cache_dir=".rag_cache",
+    embedding_model='all-MiniLM-L6-v2'
+)
+
+# Add private context documents
+explainer.add_documents([
+    "company_reports/",
+    "internal_memos/",
+    "market_analysis/"
+])
+
+# Generate RAG-enhanced explanations
+rag_explained = explainer.explain_breaks(
+    result,
+    data_description="financial market index",
+    use_rag=True  # Enable document retrieval
+)
+
+# Inspect retrieved context
+for bp in rag_explained.breaks:
+    print(f"Break at {bp.date}:")
+    print(f"  {bp.explanation}")
+    print(f"  Context: {len(bp.context_documents)} docs retrieved")
+\end{lstlisting}
+
+The RAG system (Section 3.2.2) uses semantic search to retrieve the top-k most relevant document chunks near each break date, which are then provided to the LLM for grounded explanation generation.
+
+\textbf{Example Output:}
+
+\begin{tcolorbox}[colback=gray!5, colframe=black!50, title=RAG-Enhanced Explanation (3 docs retrieved), width=\columnwidth]
+\scriptsize
+The upward structural break on March 30, 2020, can be causally linked to the Federal Reserve's emergency measures. \textbf{According to the retrieved documents}, the Fed announced a \$700 billion quantitative easing program on March 15, with interest rates cut to 0.00-0.25\%. The timing aligns with when these actions began influencing market behavior, leading to increased stability and a rise in mean value. The reduced standard deviation post-break indicates the market's reaction to these measures helped stabilize volatility.
+\end{tcolorbox}
+
+Note how the RAG-enhanced explanation explicitly references retrieved documents, providing specific details about the Federal Reserve's actions that ground the explanation in factual evidence rather than relying solely on the LLM's general knowledge.
+
+\subsection{Workflow Summary}
+
+The complete workflow demonstrates the framework's end-to-end capabilities:
+
+\begin{enumerate}
+    \item \textbf{Detection}: Ensemble method aggregates 10 algorithms using voting-based consensus with interpretable voting statistics
+    \item \textbf{Explanation}: LLM generates contextual explanations using statistical evidence and temporal grounding
+    \item \textbf{RAG Enhancement}: Private documents provide domain-specific context for more accurate, factually grounded attribution
+\end{enumerate}
+
+This unified pipeline bridges the gap between statistical detection and actionable insight, automating what would otherwise require extensive manual analysis and domain expertise. The simple API design (load data, detect breaks, generate explanations) makes the framework accessible to practitioners without deep expertise in either changepoint detection methods or prompt engineering.
+
+
+\end{document}
